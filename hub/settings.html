@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Settings · MediaLab</title>
+<style>
+  :root {
+    --bg: #171412; --panel: #221e1b; --panel2: #2d2824; --line: rgba(243,237,228,.12);
+    --ink: #f3ede4; --muted: #b8aea2; --faint: #8a8076; --sage: #6f9a7f; --amber: #c28846; --terra: #c0785c;
+    --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 80px; }
+  h1 { font: 600 28px/1.1 var(--serif); margin: 4px 0 4px; }
+  h2 { font: 600 20px var(--serif); margin: 0; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 14px 0 18px; overflow-x: auto; }
+  .tabs a { padding: 10px 14px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tabs a.on { color: var(--ink); border-color: var(--amber); }
+  .tabs a .n { color: var(--faint); font-size: 13px; margin-left: 4px; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .bar .grow { flex: 1; }
+  .btn { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 10px; cursor: pointer;
+         display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap; }
+  .btn:hover { background: var(--panel2); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.pri { background: var(--sage); border-color: var(--sage); color: #10140f; font-weight: 600; }
+  .btn.sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+  .btn.ghost { background: none; }
+  input[type=text], input[type=password], input[type=search], input[type=number], select { padding: 8px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-size: 14px; }
+  .chip.on { background: var(--panel2); border-color: var(--amber); color: var(--amber); }
+  .chip small { color: var(--faint); margin-left: 4px; }
+  .note { padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .note.warn { border-color: rgba(194,136,70,.55); }
+  .note.bad { border-color: rgba(192,120,92,.6); }
+  .muted { color: var(--muted); } .small { font-size: 13px; } .faint { color: var(--faint); }
+  .empty { padding: 50px 0; text-align: center; color: var(--muted); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .vid { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .vid.sel { border-color: var(--sage); box-shadow: 0 0 0 1px var(--sage); }
+  .vid .th { aspect-ratio: 16/9; background: #2d2824 center/cover no-repeat; position: relative; cursor: pointer; }
+  .vid .th .dur { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.7); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+  .vid .th .pick { position: absolute; left: 8px; top: 8px; width: 22px; height: 22px; accent-color: var(--sage); }
+  .vid .bd { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .vid .t { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .vid .m { color: var(--muted); font-size: 13px; }
+  .vid .acts { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; flex-wrap: wrap; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--panel2); color: var(--muted); }
+  .tag.cat { color: var(--amber); }
+  .tag.ok { color: var(--sage); } .tag.bad { color: var(--terra); }
+  .prog { height: 4px; background: var(--panel2); border-radius: 3px; overflow: hidden; }
+  .prog i { display: block; height: 100%; background: var(--amber); }
+
+  .layout2 { display: grid; grid-template-columns: 230px 1fr; gap: 22px; }
+  .side h3 { font: 600 12px system-ui; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); margin: 0 6px 8px; }
+  .side .it { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; cursor: pointer; text-align: left; }
+  .side .it:hover { background: var(--panel); }
+  .side .it.on { background: var(--panel2); color: var(--amber); }
+  .side .it small { color: var(--faint); }
+  .side .room { font-size: 11px; color: var(--sage); margin-left: 6px; }
+  .rows { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 26px minmax(0, 2.2fr) minmax(130px, 1fr) 150px 110px 160px; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--panel); }
+  .row:first-child { border-top: 0; }
+  .row.head { background: var(--bg); color: var(--faint); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 14px; }
+  .row .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .row select { width: 100%; padding: 6px 8px; }
+  .sug { font-size: 12px; color: var(--amber); border: 1px dashed rgba(194,136,70,.6); border-radius: 999px; padding: 2px 9px; background: none; cursor: pointer; }
+  .switch { position: relative; display: inline-block; vertical-align: middle; width: 42px; height: 24px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; position: absolute; z-index: 1; }
+  .switch span { position: absolute; inset: 0; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); transition: background .15s; }
+  .switch span::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+  .switch input:checked + span { background: rgba(111,154,127,.35); border-color: var(--sage); }
+  .switch input:checked + span::after { transform: translateX(18px); background: var(--sage); }
+  .switch input:focus-visible + span { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .expand { grid-column: 1 / -1; padding: 6px 0 4px; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .mini .vid .t { font-size: 13px; }
+  .stickybar { position: sticky; bottom: 14px; margin-top: 16px; display: flex; gap: 10px; align-items: center; padding: 10px 14px;
+               background: #2d2824; border: 1px solid var(--sage); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); flex-wrap: wrap; }
+
+  .dl { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--panel); }
+  .dl:first-child { border-top: 0; }
+  .dl .th { aspect-ratio: 16/9; border-radius: 8px; background: #2d2824 center/cover no-repeat; }
+  .dl .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dl .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  section.blk { margin-bottom: 26px; }
+  section.blk > h2 { margin-bottom: 10px; display: flex; gap: 10px; align-items: baseline; }
+  section.blk > h2 small { font: 400 14px system-ui; color: var(--muted); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .card h2 { margin-bottom: 6px; }
+  .card .f { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; align-items: center; margin-top: 12px; }
+  .card .f input, .card .f select { width: 100%; }
+  .card .acts { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); margin-right: 6px; }
+  .dot.on { background: var(--sage); }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line);
+           padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 99; max-width: 90vw; }
+  .toast.on { opacity: 1; } .toast.bad { border-color: var(--terra); }
+  dialog { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 14px; padding: 18px; width: min(460px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+<div id="ml-menu"></div>
+<main id="main"></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="/app/menu.js"></script>
+<script src="/app/qr.js"></script>
+<script>
+{
+  'use strict';
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const api = (p, o) => window.MediaLab.api(p, o);
+  let toastT;
+  const toast = (m, bad) => { const t = $('#toast'); t.textContent = m; t.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', bad ? 6000 : 2800); };
+
+  async function drawMusicSources() {
+    const box = $('#msrc'); if (!box) return;
+    let d; try { d = await api('/api/music/sources'); } catch (e) { box.innerHTML = ''; return; }
+    const keyRow = (k, label, help, link) => `<div class="f" style="margin-top:6px"><label for="k_${k}">${label}</label><input type="text" id="k_${k}" placeholder="${d.keys[k] ? 'Saved (' + esc(d.keys[k]) + ')' : 'Paste your key'}" autocomplete="off"></div>
+      <p class="faint small" style="margin:2px 0 0">${help} <a href="${link}" target="_blank" rel="noopener">Get one ↗</a></p>`;
+    box.innerHTML = `<div style="display:grid; gap:4px; margin:6px 0">${d.sources.map(x => `<label style="display:flex; gap:8px; align-items:center">
+        <input type="checkbox" data-msrc="${x.id}" ${x.on ? 'checked' : ''}> ${esc(x.label)} ${x.ready ? '' : '<span class="faint">(needs a key)</span>'}</label>`).join('')}</div>
+      <details><summary class="muted">Optional keys: Discogs, Last.fm, AcoustID</summary>
+        ${keyRow('discogs_token', 'Discogs token', 'Deepest catalogue for vinyl, CDs and compilations. Free personal token in Discogs → Settings → Developers.', 'https://www.discogs.com/settings/developers')}
+        ${keyRow('lastfm_key', 'Last.fm API key', 'Extra covers, and genres from listener tags.', 'https://www.last.fm/api/account/create')}
+        ${keyRow('acoustid_key', 'AcoustID key', 'Names songs with no tags by how they sound.', 'https://acoustid.org/new-application')}
+        <div class="acts"><button class="btn" id="msave">Save keys</button></div>
+        <p class="faint small">Keys stay in MediaLab's own database on this computer.</p>
+        <div class="note small" style="display:block; margin-top:8px"><strong>Name untagged songs</strong>: ${d.fpcalc ? 'fpcalc is installed.' : 'needs fpcalc: download Chromaprint from <a href="https://acoustid.org/chromaprint" target="_blank" rel="noopener">acoustid.org/chromaprint</a> and put fpcalc.exe next to medialab.py.'}
+          <div class="acts" style="margin-top:6px"><button class="btn" id="mident" ${d.fpcalc && d.keys.acoustid_key ? '' : 'disabled'}>Name untagged songs now</button></div></div>
+      </details>`;
+    $$('[data-msrc]').forEach(cb => cb.onchange = async () => {
+      const on = $$('[data-msrc]').filter(x => x.checked).map(x => x.dataset.msrc);
+      try { await api('/api/music/sources', { method: 'POST', body: { on } }); toast('Saved'); } catch (e) { toast(e.message, true); } });
+    $('#msave').onclick = async () => { const body = {}; ['discogs_token', 'lastfm_key', 'acoustid_key'].forEach(k => { const v = $('#k_' + k).value.trim(); if (v) body[k] = v; });
+      try { await api('/api/music/sources', { method: 'POST', body }); toast('Keys saved'); drawMusicSources(); } catch (e) { toast(e.message, true); } };
+    $('#mident').onclick = async () => { try { const r = await api('/api/music/identify', { method: 'POST' }); toast(`Listening to ${r.total} song${r.total === 1 ? '' : 's'}; they'll move into albums as they're named`); } catch (e) { toast(e.message, true); } };
+  }
+
+  async function drawVideo() {
+    const box = $('#vidBody'); if (!box) return;
+    let d; try { d = await api('/api/video/settings'); } catch (e) { box.textContent = 'Not available.'; return; }
+    const c = d.counts;
+    box.innerHTML = `<div class="f"><label for="von">Look up show and episode details online</label><span class="switch"><input type="checkbox" id="von" ${d.online ? 'checked' : ''}><span></span></span></div>
+      <p class="muted small">Episode titles, seasons, posters, years and genres for series on your drives. Only show and film names are sent. A match is used straight away only when it's clear; otherwise the show waits in the Library with a few options to pick from. Anything you edit yourself is kept.</p>
+      <p class="small">${c.shows_matched} show${c.shows_matched === 1 ? '' : 's'} matched${c.shows_pending ? ` · <a href="/library">${c.shows_pending} to check</a>` : ''}${d.tmdb ? ` · ${c.films_matched} film${c.films_matched === 1 ? '' : 's'} matched` : ''}${d.state.running ? ' · looking up now…' : ''}</p>
+      <div class="f" style="margin-top:6px"><label for="tmdbk">TMDB key (optional)</label><input type="text" id="tmdbk" placeholder="${d.tmdb ? 'Saved' : 'Paste your API key or read access token'}" autocomplete="off"></div>
+      <p class="faint small" style="margin:2px 0 0">Adds film posters and details, and a second source for series. Free with a TMDB account. <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get one ↗</a></p>
+      <div class="acts"><button class="btn" id="vsave">Save key</button><button class="btn" id="vnow">Look up now</button></div>
+      <p class="faint small">Show details from TVmaze (tvmaze.com) and TMDB (themoviedb.org).</p>`;
+    $('#von').onchange = async e => { try { await api('/api/video/settings', { method: 'POST', body: { online: e.target.checked } }); toast(e.target.checked ? 'Looking up show details' : 'Online lookup off'); } catch (err) { toast(err.message, true); } };
+    $('#vsave').onclick = async () => { const v = $('#tmdbk').value.trim(); if (!v) return; try { await api('/api/video/settings', { method: 'POST', body: { tmdb_key: v } }); toast('Key saved'); drawVideo(); } catch (e) { toast(e.message, true); } };
+    $('#vnow').onclick = async () => { try { await api('/api/video/refresh', { method: 'POST' }); toast('Looking up new shows now'); setTimeout(drawVideo, 6000); } catch (e) { toast(e.message, true); } };
+  }
+
+  async function drawNetwork() {
+    const box = $('#netBody'); if (!box) return;
+    let n; try { n = await api('/api/network'); } catch (e) { box.textContent = e.message; return; }
+    const qr = u => window.MediaLabQR ? `<div style="width:120px; background:#fff; padding:6px; border-radius:8px">${window.MediaLabQR.toSvg(u)}</div>` : '';
+    const steps = [];
+    if (n.lan_wanted && n.restart_needed) steps.push('<strong>Restart MediaLab</strong> (tray icon → Quit, then start it again) so it starts listening on your home network.');
+    if (n.lan_wanted && n.windows && n.firewall_rule === false) steps.push('Windows Firewall still blocks other devices. Run <code>allow-medialab-on-home-network.bat</code> in the MediaLab folder once (it asks for permission, and only opens home networks).');
+    const vpnOn = (n.interfaces || []).some(f => f.virtual && f.gateway && !/virtualbox|vmware|hyper-v|vethernet|wsl|docker/i.test(f.name + ' ' + f.desc));
+    if (n.lan_wanted && vpnOn) steps.push('A VPN is on. Many VPNs block devices on your home network: if your phone can\'t connect, turn on “Allow LAN connections” (or similar) in the VPN app, or pause the VPN.');
+    if (n.lan_wanted && n.network_private === false) steps.push('Windows calls this Wi-Fi a <em>Public</em> network. Make it Private: Settings → Network &amp; internet → Wi-Fi → your network → Private.');
+    box.innerHTML = `<div class="f"><label for="lanOn">Open MediaLab on phones and the TV</label><span class="switch"><input type="checkbox" id="lanOn" ${n.lan_wanted ? 'checked' : ''} ${n.set_by_env ? 'disabled' : ''}><span></span></span></div>
+      <p class="muted small">${n.lan_wanted ? 'Devices on your home Wi-Fi can open MediaLab. Nothing outside your home can.' : 'Off: only this computer can open MediaLab.'}</p>
+      ${steps.length ? `<div class="note warn small" style="display:block">${steps.map(x => `<div style="margin:3px 0">${x}</div>`).join('')}</div>` : ''}
+      ${n.lan_wanted && n.listening_on_lan && n.urls.length ? `<div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:10px">
+          <div>${qr(n.urls[0])}<div class="small" style="margin-top:6px">Phone: scan, or type<br><strong>${esc(n.urls[0])}</strong></div></div>
+          <div class="small" style="align-self:center">On a smart TV, open the browser (the <strong>Internet</strong> app on Samsung) and go to<br><strong style="font-size:16px">${esc(n.tv_urls[0])}</strong><br><span class="muted">Bookmark it, or add it to the Home screen.</span></div></div>
+        <p class="muted small" style="margin-top:8px">Your phone must be on the same Wi-Fi as this computer.</p>
+        ${(n.interfaces || []).length > 1 ? `<div class="f" style="margin-top:6px"><label for="lanAddr">Address on the QR code</label><select id="lanAddr">
+          <option value="">Pick automatically (${esc(n.addresses[0])})</option>
+          ${n.interfaces.map(f => `<option value="${esc(f.ip)}" ${n.chosen === f.ip ? 'selected' : ''}>${esc(f.ip)} · ${esc(f.name || f.kind)}${f.virtual ? ' (virtual or VPN: phones can\'t use it)' : ''}</option>`).join('')}</select></div>` : ''}` : ''}`;
+    drawPin(box);
+    const la = $('#lanAddr'); if (la) la.onchange = async () => { try { await api('/api/network', { method: 'POST', body: { address: la.value } }); drawNetwork(); } catch (err) { toast(err.message, true); } };
+    $('#lanOn').onchange = async e => { try { await api('/api/network', { method: 'POST', body: { lan: e.target.checked } }); drawNetwork(); } catch (err) { toast(err.message, true); } };
+  }
+
+  async function drawPin(box) {
+    let pin; try { pin = await api('/api/pin'); } catch (e) { return; }
+    const el = document.createElement('div'); el.id = 'pinBox'; el.style.marginTop = '14px';
+    if (pin.laptop) {
+      const n = (pin.devices || []).length;
+      el.innerHTML = `<h3 class="small" style="margin:0 0 4px">PIN for changes from phones and the TV</h3>
+        <p class="muted small">${pin.set ? 'Set. Phones and the TV ask for it once before they can change settings, tidy files or edit the library. Watching and sending photos from a phone never need it. This laptop never asks.' : '<strong>Not set yet</strong>, so phones and the TV can watch but can\'t change anything. Choose 4 to 8 digits.'}</p>
+        <div class="f"><label for="pinNew">${pin.set ? 'New PIN' : 'PIN'}</label><input type="password" inputmode="numeric" id="pinNew" maxlength="8" autocomplete="new-password" style="max-width:140px">
+          <button class="btn pri" id="pinSave" type="button">${pin.set ? 'Change PIN' : 'Set PIN'}</button></div>
+        ${n ? `<p class="muted small">${n} device${n === 1 ? '' : 's'} unlocked. <button class="linkish" id="pinForget" type="button">Forget them</button> (they'll ask for the PIN again)</p>` : ''}`;
+    } else {
+      el.innerHTML = `<p class="muted small">${pin.unlocked ? 'This device is unlocked for changes.' : pin.set ? 'This device needs the PIN to change things.' : 'Changes can only be made on the laptop until a PIN is set there.'}</p>
+        ${!pin.unlocked && pin.set ? '<button class="btn" id="pinUnlock" type="button">Enter PIN</button>' : ''}`;
+    }
+    const old = $('#pinBox'); if (old) old.remove();
+    box.appendChild(el);
+    const sv = $('#pinSave'); if (sv) sv.onclick = async () => { try { await api('/api/pin', { method: 'POST', body: { pin: $('#pinNew').value } }); toast('PIN saved'); drawPin(box); } catch (e) { toast(e.message, true); } };
+    const fg = $('#pinForget'); if (fg) fg.onclick = async () => { try { const r = await api('/api/pin/devices', { method: 'DELETE' }); toast(`${r.forgotten} forgotten`); drawPin(box); } catch (e) { toast(e.message, true); } };
+    const ul = $('#pinUnlock'); if (ul) ul.onclick = async () => { if (window.MediaLabPin && await window.MediaLabPin.ask()) { toast('Unlocked'); drawPin(box); } };
+  }
+
+  async function drawStatus() {
+    const b = $('#statusBody'); if (!b) return;
+    let st;
+    try { st = await api('/api/medialab/status'); } catch (e) { b.textContent = 'Not available.'; return; }
+    const busy = st.jobs.filter(j => j.running);
+    const jobs = busy.length ? busy.map(j => `<div><span class="dot on"></span>${esc(j.name)}${j.current ? ': ' + esc(String(j.current).slice(-60)) : ''}${j.total ? ` (${j.done || 0} of ${j.total})` : ''}${j.waiting_for ? ` · waiting for ${esc(j.waiting_for)}` : ''}</div>`).join('') : '<div>Nothing running in the background.</div>';
+    const errs = st.jobs.filter(j => j.error).map(j => `<div class="note warn small" style="display:block">${esc(j.name)}: ${esc(j.error)}</div>`).join('');
+    const drives = st.drives.map(d => `<div><span class="dot ${d.online ? 'on' : ''}"></span>${esc(d.label)}${d.online ? (d.space ? ` · ${d.space.free_gb} GB free of ${d.space.total_gb} GB${d.space.low ? ' <strong style="color:var(--amber, #e0a050)">· running low</strong>' : ''}` : '') : ' · unplugged'}</div>`).join('');
+    const bk = st.backup.last ? `Last backup: ${esc(st.backup.last)} (${st.backup.count} kept in ${esc(st.backup.folder)})` : 'No backup yet: the first one is made a few minutes after MediaLab starts.';
+    b.innerHTML = `<h3 class="small" style="margin:4px 0">Working on</h3>${jobs}${st.conversions ? `<div>${st.conversions} video conversion${st.conversions === 1 ? '' : 's'} playing (at most ${st.max_conversions})</div>` : ''}${errs}
+      <h3 class="small" style="margin:10px 0 4px">Drives</h3>${drives}
+      <h3 class="small" style="margin:10px 0 4px">Database</h3><div>${bk}${st.backup.error ? ` <strong>· last backup failed: ${esc(st.backup.error)}</strong>` : ''}</div>
+      ${st.problems.length ? `<h3 class="small" style="margin:10px 0 4px">Recent problems</h3><pre style="white-space:pre-wrap; font-size:11px; margin:0">${esc(st.problems.slice(-5).join('\n'))}</pre>` : ''}`;
+  }
+
+  async function viewSettings() {
+    const src = await api('/api/hub/sources').catch(() => ({ sources: [] }));
+    const mus = await api('/api/music/status').catch(() => null);
+    $('#main').innerHTML = `<h1>Settings</h1><p class="sub">The things you set once.</p>
+      <div class="cards">
+        <section class="card"><h2>Drives &amp; folders</h2>
+          <p class="muted small">${(src.sources || []).length ? (src.sources || []).map(s => `<span class="dot ${s.online ? 'on' : ''}"></span>${esc(s.label)} · ${s.item_count} items`).join('<br>') : 'No drives or folders added yet.'}</p>
+          <div class="acts"><a class="btn pri" href="/library?sources=1">Manage drives &amp; folders</a></div></section>
+        <section class="card" id="music"><h2>Music</h2>
+          <p class="muted small">${mus ? `${mus.albums} albums by ${mus.artists} artists · ${mus.with_cover} with covers` : 'Music catalogue not available.'}</p>
+          <div class="f"><label for="mon">Find missing covers and dates online</label><span class="switch"><input type="checkbox" id="mon" ${mus && mus.online ? 'checked' : ''}><span></span></span></div>
+          <p class="muted small">Covers and tags in your files and folders always come first. Only album and artist names are sent.</p>
+          <div id="msrc" class="small"></div></section>
+        <section class="card" id="video"><h2>TV and films</h2><div id="vidBody" class="small muted">Checking…</div></section>
+        <section class="card" id="phones"><h2>Phones and TV</h2><div id="netBody" class="small muted">Checking…</div></section>
+        <section class="card" id="status"><h2>Status</h2><div id="statusBody" class="small muted">Checking…</div>
+          <div class="acts"><button class="btn" id="stRefresh" type="button">Refresh</button><button class="btn" id="stBackup" type="button">Back up now</button></div></section>
+      </div>`;
+    const mon = $('#mon'); if (mon) mon.onchange = async e => { try { await api('/api/music/settings', { method: 'POST', body: { online: e.target.checked } }); toast(e.target.checked ? 'Looking up missing details' : 'Online lookup off'); } catch (err) { toast(err.message, true); } };
+    drawMusicSources(); drawVideo(); drawNetwork(); drawStatus();
+    $('#stRefresh').onclick = drawStatus;
+    $('#stBackup').onclick = async () => { toast('Backing up…'); try { await api('/api/backup', { method: 'POST' }); toast('Backed up'); drawStatus(); } catch (e) { toast(e.message, true); } };
+    if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+  }
+  viewSettings();
+}
+</script>
+</body>
+</html>

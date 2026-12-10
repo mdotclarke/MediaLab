@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tidy files · MediaLab</title>
+<style>
+  :root {
+    --bg: #171412; --panel: #221e1b; --panel2: #2d2824; --line: rgba(243,237,228,.12);
+    --ink: #f3ede4; --muted: #b8aea2; --faint: #8a8076; --sage: #6f9a7f; --amber: #c28846; --terra: #c0785c;
+    --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { font: 600 30px var(--serif); margin: 0 0 6px; } h2 { font: 600 20px var(--serif); margin: 26px 0 10px; }
+  .muted { color: var(--muted); } .faint { color: var(--faint); } .small { font-size: 13px; }
+  .btn { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+  .btn:hover { background: var(--panel2); } .btn:disabled { opacity: .5; cursor: default; }
+  .btn.pri { background: var(--sage); border-color: var(--sage); color: #10140f; font-weight: 600; }
+  .btn.warn { background: var(--terra); border-color: var(--terra); color: #160d09; font-weight: 600; }
+  .btn.sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 12px 0; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .f label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .f input, .f select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 150px; }
+  .chk { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat { background: var(--panel2); border-radius: 12px; padding: 10px 14px; min-width: 120px; }
+  .stat b { display: block; font-size: 22px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; word-break: break-word; }
+  th { color: var(--muted); font-weight: 500; }
+  td.old { color: var(--faint); } td.new { color: var(--ink); }
+  tr.off td { opacity: .4; text-decoration: line-through; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .tabs button.on { background: var(--panel2); color: var(--amber); }
+  .bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--sage); }
+  .note { border-left: 3px solid var(--amber); padding: 8px 12px; background: rgba(194,136,70,.08); border-radius: 6px; }
+  details summary { cursor: pointer; color: var(--muted); }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2); padding: 10px 16px; border-radius: 10px; display: none; }
+</style>
+</head>
+<body>
+<div id="ml-menu"></div>
+<main>
+  <h1>Tidy the files on a drive</h1>
+  <p class="muted">Renames and moves the files themselves into one clean layout, using the names the library has worked out. You see every change first. Nothing is overwritten or deleted, anything uncertain stays where it is, and a whole run can be undone.</p>
+
+  <div class="card">
+    <div class="row">
+      <div class="f"><label for="src">Drive</label><select id="src"></select></div>
+      <div class="f"><label for="dShows">Shows folder</label><input id="dShows" value="Shows"></div>
+      <div class="f"><label for="dFilms">Films folder</label><input id="dFilms" value="Films"></div>
+      <div class="f"><label for="dMusic">Music folder</label><input id="dMusic" value="Music"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="chk"><input type="checkbox" class="kind" value="Shows" checked> TV shows</label>
+      <label class="chk"><input type="checkbox" class="kind" value="Films" checked> Films</label>
+      <label class="chk"><input type="checkbox" class="kind" value="Music" checked> Music</label>
+      <button class="btn pri" id="bPlan" type="button">Preview the changes</button>
+    </div>
+    <p class="faint small" style="margin:10px 0 0">Layout: <code>Shows/The Simpsons (1989)/Season 09/The Simpsons - S09E05 - The Cartridge Family.mkv</code> · <code>Films/Alien (1979)/Alien (1979).mkv</code> · <code>Music/Bonobo/Migration (2017)/01 - Migration.flac</code>. Subtitles go with their episode; covers, .cue and .log files go with their album.</p>
+  </div>
+
+  <div id="prog" class="card" hidden></div>
+  <div id="preview"></div>
+
+  <h2>Earlier runs</h2>
+  <div id="runs" class="muted small">Loading…</div>
+</main>
+<div id="toast"></div>
+<script>
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 4000); };
+  async function api(u, o = {}) {
+    const r = await fetch(u, { method: o.method || 'GET', headers: o.body ? { 'content-type': 'application/json' } : {}, body: o.body ? JSON.stringify(o.body) : undefined });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j;
+  }
+  let plan = null, tab = 'Shows', poll = null;
+
+  async function loadSources() {
+    const d = await api('/api/hub/sources');
+    $('#src').innerHTML = d.sources.map(s => `<option value="${s.id}">${esc(s.label)} (${esc(s.path)})${s.online ? '' : ' · not plugged in'}</option>`).join('');
+  }
+  $('#bPlan').onclick = async () => {
+    $('#bPlan').disabled = true; $('#preview').innerHTML = '<p class="muted">Working out the new names…</p>';
+    try {
+      plan = await api('/api/organise/plan', { method: 'POST', body: { source_id: +$('#src').value, kinds: $$('.kind').filter(c => c.checked).map(c => c.value),
+        shows: $('#dShows').value, films: $('#dFilms').value, music: $('#dMusic').value } });
+      tab = Object.keys(plan.by_kind)[0] || 'Shows'; drawPlan();
+    } catch (e) { $('#preview').innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+    $('#bPlan').disabled = false;
+  };
+  function drawPlan() {
+    const p = plan, kinds = Object.keys(p.by_kind);
+    $('#preview').innerHTML = `<div class="card">
+      <div class="stats">${kinds.map(k => `<div class="stat"><b>${p.by_kind[k]}</b>${esc(k)} to tidy</div>`).join('')}
+        <div class="stat"><b>${p.extras}</b>subtitles, covers etc.</div><div class="stat"><b>${p.skipped}</b>left where they are</div></div>
+      ${p.moves ? `<p class="small muted" style="margin:12px 0 0">Untick anything you'd rather leave alone, then press the button at the bottom. Nothing has moved yet.</p>` : '<p>Everything that can be tidied already is.</p>'}
+      <div class="tabs">${[...kinds, 'extra'].map(k => `<button class="btn sm ${k === tab ? 'on' : ''}" data-tab="${k}" type="button">${k === 'extra' ? 'Side files' : esc(k)}</button>`).join('')}
+        <input id="flt" class="btn sm" placeholder="Filter…" style="text-align:left"></div>
+      <div id="list"></div>
+      ${p.skipped ? `<details style="margin-top:14px"><summary>${p.skipped} left where they are, and why</summary>
+        <p class="small">${Object.entries(p.skipped_by_reason).map(([k, v]) => `${v} × ${esc(k)}`).join(' · ')}</p>
+        <table><tr><th>File</th><th>Why</th></tr>${p.skipped_items.slice(0, 500).map(s => `<tr><td class="old">${esc(s.rel)}</td><td>${esc(s.why)}</td></tr>`).join('')}</table></details>` : ''}
+      ${p.moves ? `<div class="note" style="margin-top:16px">This renames files on <b>${esc(p.root)}</b>. Every move is logged and can be undone from “Earlier runs”. Close anything playing from this drive first.</div>
+        <div class="row" style="margin-top:12px"><button class="btn warn" id="bGo" type="button">Rename and move the ticked files</button></div>` : ''}
+    </div>`;
+    $$('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; drawPlan(); });
+    $('#flt').oninput = () => { clearTimeout(drawPlan.t); drawPlan.t = setTimeout(list, 300); };
+    if ($('#bGo')) $('#bGo').onclick = go;
+    list();
+  }
+  async function list() {
+    const q = ($('#flt') || {}).value || '';
+    const d = await api(`/api/organise/runs/${plan.run_id}/moves?kind=${encodeURIComponent(tab)}&q=${encodeURIComponent(q)}&limit=400`);
+    $('#list').innerHTML = `<p class="faint small">${d.total} file${d.total === 1 ? '' : 's'}${d.total > 400 ? ' (first 400 shown; use the filter)' : ''}
+      <button class="btn sm" id="allOn" type="button">Tick all</button> <button class="btn sm" id="allOff" type="button">Untick all</button></p>
+      <table><tr><th></th><th>Now</th><th>Becomes</th></tr>${d.moves.map(m => `<tr class="${m.include ? '' : 'off'}" data-row="${m.id}">
+        <td><input type="checkbox" data-id="${m.id}" ${m.include ? 'checked' : ''} aria-label="Include"></td><td class="old">${esc(m.old_rel)}</td><td class="new">${esc(m.new_rel)}</td></tr>`).join('')}</table>`;
+    $$('#list [data-id]').forEach(c => c.onchange = async () => {
+      await api(`/api/organise/runs/${plan.run_id}/include`, { method: 'POST', body: { ids: [+c.dataset.id], include: c.checked } });
+      c.closest('tr').classList.toggle('off', !c.checked);
+    });
+    $('#allOn').onclick = async () => { await api(`/api/organise/runs/${plan.run_id}/include`, { method: 'POST', body: { kind: tab, include: true } }); list(); };
+    $('#allOff').onclick = async () => { await api(`/api/organise/runs/${plan.run_id}/include`, { method: 'POST', body: { kind: tab, include: false } }); list(); };
+  }
+  async function go() {
+    if (!confirm('Rename and move the ticked files now? You can undo the whole run afterwards.')) return;
+    try { await api(`/api/organise/runs/${plan.run_id}/start`, { method: 'POST', body: { confirm: 'move' } }); $('#preview').innerHTML = ''; plan = null; watch(); }
+    catch (e) { toast(e.message); }
+  }
+  async function undo(id) {
+    if (!confirm('Put every file from this run back where it was?')) return;
+    try { await api(`/api/organise/runs/${id}/undo`, { method: 'POST', body: { confirm: 'undo' } }); watch(); } catch (e) { toast(e.message); }
+  }
+  function watch() {
+    clearInterval(poll);
+    const tick = async () => {
+      const s = await api('/api/organise/status'), el = $('#prog');
+      if (!s.running) { el.hidden = true; clearInterval(poll); loadRuns(); return; }
+      el.hidden = false;
+      el.innerHTML = `<b>${s.action === 'undo' ? 'Putting files back' : 'Moving files'}</b> · ${s.done} of ${s.total}${s.failed ? ` · ${s.failed} couldn't move` : ''}
+        <div class="bar" style="margin:8px 0"><i style="width:${s.total ? s.done / s.total * 100 : 0}%"></i></div><div class="faint small">${esc(s.current)}</div>
+        <button class="btn sm" id="bStop" type="button" style="margin-top:8px">Stop after this file</button>`;
+      $('#bStop').onclick = () => api('/api/organise/stop', { method: 'POST' });
+    };
+    tick(); poll = setInterval(tick, 1000);
+  }
+  async function loadRuns() {
+    const d = await api('/api/organise/runs');
+    const label = { done: 'done', stopped: 'stopped part-way', undone: 'undone', running: 'running', undoing: 'undoing' };
+    $('#runs').innerHTML = d.runs.length ? `<table><tr><th>When</th><th>Drive</th><th>Result</th><th></th></tr>${d.runs.map(r => `<tr>
+      <td>${esc(new Date(r.created_at).toLocaleString())}</td><td>${esc(r.label || '')}</td>
+      <td>${esc(label[r.state] || r.state)} · ${r.done} moved${r.failed ? ` · ${r.failed} couldn't move` : ''}${r.log_file ? `<div class="faint">Log: ${esc(r.log_file)}</div>` : ''}</td>
+      <td>${['done', 'stopped'].includes(r.state) && r.done ? `<button class="btn sm" data-undo="${r.id}" type="button">Undo</button>` : ''}</td></tr>`).join('')}</table>` : 'None yet.';
+    $$('[data-undo]').forEach(b => b.onclick = () => undo(+b.dataset.undo));
+  }
+  loadSources().catch(e => toast(e.message)); loadRuns(); watch();
+</script>
+<script src="/app/menu.js"></script>
+</body>
+</html>

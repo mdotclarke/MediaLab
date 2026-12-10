@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MediaLab · Music</title>
+<style>
+  :root {
+    --bg: #171412; --panel: #221e1b; --panel2: #2d2824; --line: rgba(243,237,228,.12);
+    --ink: #f3ede4; --muted: #b8aea2; --faint: #8a8076; --sage: #6f9a7f; --amber: #c28846; --terra: #c0785c;
+    --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); }
+  body { padding-bottom: 96px; }
+  a { color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .muted { color: var(--muted); } .faint { color: var(--faint); } .small { font-size: 13px; }
+
+  header { position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+           padding: 14px 24px; background: rgba(23,20,18,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header h1 { font: 600 22px var(--serif); margin: 0; white-space: nowrap; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg a, .seg button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; text-decoration: none; cursor: pointer; color: var(--muted); }
+  .seg .on { background: var(--panel2); color: var(--amber); }
+  .search { flex: 1; max-width: 460px; position: relative; min-width: 200px; }
+  .search input { width: 100%; padding: 9px 14px 9px 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: .6; }
+  .btn { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 10px; cursor: pointer;
+         text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: var(--panel2); }
+  .btn.pri { background: var(--sage); border-color: var(--sage); color: #10140f; font-weight: 600; }
+  .btn.sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+  select.btn { appearance: auto; }
+
+  main { padding: 18px 24px 40px; max-width: 1500px; margin: 0 auto; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { padding: 4px 11px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; cursor: pointer; }
+  .chip.on { background: var(--panel2); color: var(--amber); border-color: rgba(194,136,70,.5); }
+  .status { font-size: 13px; color: var(--faint); margin-left: auto; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 20px 16px; }
+  .alb { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; min-width: 0; }
+  .cov { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--panel2);
+         box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .cov img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cov .ph { position: absolute; inset: 0; display: grid; place-items: center; font: 600 42px var(--serif); color: rgba(243,237,228,.55); }
+  .cov .play { position: absolute; right: 8px; bottom: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0;
+               background: var(--sage); color: #10140f; display: grid; place-items: center; opacity: 0; transform: translateY(4px);
+               transition: .15s; cursor: pointer; }
+  .alb:hover .play, .alb:focus-within .play { opacity: 1; transform: none; }
+  .alb .t { font-weight: 600; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alb .s { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .letters { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 14px; position: sticky; top: 66px; background: var(--bg); padding: 6px 0; z-index: 2; }
+  .letters a { width: 28px; text-align: center; padding: 3px 0; border-radius: 6px; text-decoration: none; color: var(--muted); font-size: 13px; }
+  .letters a:hover { background: var(--panel); color: var(--ink); }
+  .letters a.off { opacity: .3; pointer-events: none; }
+  .artists { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .lh { grid-column: 1 / -1; font: 600 20px var(--serif); margin: 14px 0 2px; color: var(--amber); scroll-margin-top: 120px; }
+  .art { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 12px; border: 0; background: none; text-align: left; cursor: pointer; }
+  .art:hover { background: var(--panel); }
+  .art .av { width: 54px; height: 54px; border-radius: 50%; overflow: hidden; background: var(--panel2); flex: none; display: grid; place-items: center; font: 600 20px var(--serif); color: var(--muted); }
+  .art .av img { width: 100%; height: 100%; object-fit: cover; }
+
+  .hero { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: end; margin: 6px 0 24px; }
+  .hero .cov { max-width: 260px; }
+  .hero h2 { font: 600 34px/1.15 var(--serif); margin: 4px 0 6px; }
+  .hero .meta { color: var(--muted); }
+  .hero .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .kicker { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .linky { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .tracks { border-top: 1px solid var(--line); }
+  .tr { display: grid; grid-template-columns: 40px 1fr auto 60px; gap: 12px; align-items: center; padding: 9px 8px;
+        border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px; }
+  .tr:hover { background: var(--panel); }
+  .tr.now { color: var(--amber); }
+  .tr .n { color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; }
+  .tr .a { color: var(--muted); font-size: 13px; }
+  .tr .d { color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .disc { font-weight: 600; color: var(--muted); padding: 16px 8px 6px; font-size: 13px; }
+  h3.sec { font: 600 20px var(--serif); margin: 30px 0 12px; }
+
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 20px; width: min(520px, 94vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { font: 600 20px var(--serif); margin: 0 0 12px; }
+  .f { display: grid; grid-template-columns: 120px 1fr; gap: 10px 12px; align-items: center; }
+  .f input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); width: 100%; }
+
+  .player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: minmax(200px, 1fr) auto minmax(200px, 1fr);
+            gap: 18px; align-items: center; padding: 10px 20px; background: rgba(34,30,27,.97); border-top: 1px solid var(--line); backdrop-filter: blur(8px); }
+  .player[hidden] { display: none; }
+  .np { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .np .cov { width: 56px; height: 56px; border-radius: 6px; flex: none; box-shadow: none; }
+  .np .cov .ph { font-size: 20px; }
+  .np div { min-width: 0; } .np b, .np span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np span { color: var(--muted); font-size: 13px; }
+  .ctl { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 320px; }
+  .ctl .b { display: flex; gap: 10px; align-items: center; }
+  .ic { width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+  .ic:hover { background: var(--panel2); }
+  .ic.big { width: 44px; height: 44px; background: var(--ink); color: var(--bg); }
+  .ic.on { color: var(--amber); }
+  .seek { display: flex; gap: 8px; align-items: center; width: 100%; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .seek input { flex: 1; accent-color: var(--amber); }
+  .right { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+  .right input { width: 110px; accent-color: var(--amber); }
+  .empty { padding: 50px 20px; text-align: center; color: var(--muted); }
+  .cands { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; max-height: 60vh; overflow: auto; }
+  .cand { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: grid; gap: 6px; }
+  .cand img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--bg); }
+  .cand .src { font-size: 12px; color: var(--amber); }
+  .cand .acts { display: grid; gap: 6px; }
+  #chkDlg { width: min(1100px, 96vw); }
+  .chk-top { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .chk-top h3 { margin: 0; flex: 1; } .chk-prog { flex: 1; height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; max-width: 260px; }
+  .chk-prog i { display: block; height: 100%; background: var(--sage); }
+  .chk-main { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+  .chk-main .now img, .chk-main .now .ph { width: 240px; height: 240px; object-fit: cover; border-radius: 12px; background: var(--panel2); display: grid; place-items: center; }
+  .chk-cands { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-top: 10px; max-height: 34vh; overflow: auto; }
+  .chk-c { border: 2px solid transparent; border-radius: 10px; background: var(--panel2); padding: 5px; cursor: pointer; text-align: left; color: var(--ink); font-size: 12px; }
+  .chk-c img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--bg); display: block; }
+  .chk-c.on { border-color: var(--sage); } .chk-c .src { color: var(--amber); }
+  .chk-tracks { color: var(--muted); font-size: 12px; margin-top: 8px; max-height: 70px; overflow: auto; }
+  @media (max-width: 760px) { .chk-main { grid-template-columns: 1fr; } .chk-main .now img, .chk-main .now .ph { width: 160px; height: 160px; } }
+  .pls { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 16px; margin-bottom: 26px; }
+  .pl { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; min-width: 0; }
+  .mosaic { aspect-ratio: 1; border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; background: var(--panel2); box-shadow: 0 6px 20px rgba(0,0,0,.35); position: relative; }
+  .mosaic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mosaic.one { grid-template-columns: 1fr; }
+  .mosaic .ph { position: absolute; inset: 0; display: grid; place-items: center; font: 600 22px var(--serif); color: rgba(243,237,228,.75); text-align: center; padding: 10px; }
+  .pl .t { font-weight: 600; margin-top: 8px; } .pl .s { color: var(--muted); font-size: 13px; }
+  h2.grp { font: 600 20px var(--serif); margin: 8px 0 12px; }
+  .toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line);
+           padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+  .toast.on { opacity: 1; }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; } .hero .cov { max-width: 220px; }
+    .player { grid-template-columns: 1fr auto; bottom: calc(62px + env(safe-area-inset-bottom)); padding: 8px 12px; } .right { display: none; } .ctl { min-width: 0; }
+    body { padding-bottom: 170px !important; } header { position: static; } .letters { top: 0; }
+    .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; } .seg a, .seg button { white-space: nowrap; flex: none; padding: 6px 11px; }
+    .grid, .pls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="ml-menu"></div>
+<header>
+  <h1>Library</h1>
+  <nav class="seg" aria-label="Library section"><a href="/library">Everything</a><a href="/library/music" class="on" aria-current="page">Music</a><a href="/library/videos">Videos</a><a href="/library/photos">Photos</a></nav>
+  <div class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search albums, artists, songs…" autocomplete="off" />
+  </div>
+  <nav class="seg" aria-label="Music view"><button data-view="albums">Albums</button><button data-view="playlists">Playlists</button><button data-view="artists">Artists</button><button data-view="songs">Loose songs</button><button data-view="review">Artwork<span id="revN"></span></button><button data-view="check">Check albums<span id="chkN"></span></button></nav>
+</header>
+<main id="main"></main>
+
+<div class="player" id="player" hidden>
+  <div class="np"><div class="cov" id="npCov"></div><div><b id="npT"></b><span id="npA"></span></div></div>
+  <div class="ctl">
+    <div class="b">
+      <button class="ic" id="shuf" title="Shuffle" aria-label="Shuffle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+      <button class="ic" id="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="ic big" id="pp" aria-label="Play or pause"></button>
+      <button class="ic" id="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button class="ic" id="goAlb" title="Go to album" aria-label="Go to album"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+    </div>
+    <div class="seek"><span id="cur">0:00</span><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Position"><span id="dur">0:00</span></div>
+  </div>
+  <div class="right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><input type="range" id="vol" min="0" max="1" step="0.02" value="1" aria-label="Volume"></div>
+</div>
+<audio id="audio" preload="metadata"></audio>
+
+<dialog id="editDlg"><form method="dialog" id="editForm">
+  <h3>Fix album details</h3>
+  <div class="f">
+    <label for="eAlb">Album</label><input id="eAlb">
+    <label for="eArt">Album artist</label><input id="eArt">
+    <label for="eYear">Year</label><input id="eYear" inputmode="numeric">
+    <label for="eGen">Genres</label><input id="eGen" placeholder="Jazz, Soul">
+    <label for="eMb">MusicBrainz link</label><input id="eMb" placeholder="Paste a musicbrainz.org/release/… link to pick the exact release">
+  </div>
+  <p class="faint small">Your changes are kept when the drive is scanned again.</p>
+  <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px">
+    <button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn pri" value="save" id="eSave">Save</button>
+  </div>
+</form></dialog>
+<dialog id="artDlg" style="width:min(960px,96vw)"><form method="dialog">
+  <h3>Choose artwork and details</h3>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px">
+    <input id="aqAlbum" class="btn" style="flex:2; min-width:160px; text-align:left" placeholder="Album">
+    <input id="aqArtist" class="btn" style="flex:1; min-width:140px; text-align:left" placeholder="Artist">
+    <button class="btn" id="aqGo" type="button">Search again</button>
+  </div>
+  <div id="artBody" class="muted">Searching…</div>
+  <details style="margin-top:12px"><summary class="muted small">Have a picture link of your own?</summary>
+    <div style="display:flex; gap:8px; margin-top:8px"><input id="artUrl" class="btn" style="flex:1; text-align:left" placeholder="https://…/cover.jpg"><button class="btn" id="artUrlGo" type="button">Use this picture</button></div></details>
+  <div style="display:flex; justify-content:flex-end; margin-top:12px"><button class="btn" value="close">Close</button></div>
+</form></dialog>
+<dialog id="chkDlg"><form method="dialog" id="chkForm">
+  <div class="chk-top"><h3>Check albums</h3><div class="chk-prog"><i id="chkBar"></i></div><span class="muted small" id="chkCount"></span><button class="btn sm" value="close">Close</button></div>
+  <div id="chkBody" class="muted">Loading…</div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/app/menu.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  async function api(url, opts = {}) {
+    const res = await fetch(url, { method: opts.method || 'GET', headers: opts.body ? { 'Content-Type': 'application/json' } : {},
+      body: opts.body ? JSON.stringify(opts.body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'HTTP ' + res.status);
+    return data;
+  }
+  const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
+  const fmt = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+  const long = s => { const m = Math.round((s || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+  const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const cover = (a, label) => a && a.cover_url
+    ? `<img src="${esc(a.cover_url)}" alt="" loading="lazy">`
+    : `<div class="ph" style="background:linear-gradient(135deg,hsl(${hue(label)},28%,30%),hsl(${(hue(label) + 50) % 360},24%,18%))">${esc((label || '?').replace(/^the\s+/i, '')[0] || '?')}</div>`;
+  const playIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
+  const pauseIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+
+  const state = { view: 'albums', q: '', sort: 'artist', genre: '', decade: '' };
+
+  // ---------------------------------------------------------------- router: #albums, #artists, #songs, #album/ID, #artist/NAME
+  function route() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    const [v, ...rest] = h.split('/'); const arg = rest.join('/');
+    refreshReviewCount();
+    $$('header [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === (v || 'albums') || (v === 'album' && b.dataset.view === 'albums') || (v === 'artist' && b.dataset.view === 'artists') || (v === 'playlist' && b.dataset.view === 'playlists')));
+    window.scrollTo(0, 0);
+    if (v === 'album' && arg) return viewAlbum(+arg);
+    if (v === 'artist' && arg) return viewArtist(arg);
+    if (v === 'artists') return viewArtists();
+    if (v === 'songs') return viewSongs();
+    if (v === 'review') return viewReview();
+    if (v === 'check') { viewAlbums(); return openCheck(); }
+    if (v === 'playlists') return viewPlaylists();
+    if (v === 'playlist' && arg) return viewPlaylist(arg);
+    return viewAlbums();
+  }
+  window.addEventListener('hashchange', route);
+  $$('header [data-view]').forEach(b => b.onclick = () => { location.hash = b.dataset.view; });
+  let qT; $('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { state.q = e.target.value.trim();
+    const v = location.hash.slice(1).split('/')[0]; if (v === 'album' || v === 'artist' || !v) location.hash = 'albums'; route(); }, 250); });
+
+  // ---------------------------------------------------------------- albums
+  let statusInfo = null;
+  async function statusLine() {
+    try { statusInfo = await api('/api/music/status'); } catch (e) { return ''; }
+    const s = statusInfo, pend = (s.lookup || {}).pending || 0;
+    return `${s.albums} albums · ${s.artists} artists · ${s.with_cover} with covers` +
+      (s.online ? (pend ? ` · finding ${pend} more online…` : (s.missing_something ? ` · ${s.missing_something} missing a cover, year or genre <button class="btn sm" id="fillAll">Fill in</button>` : '')) : ` · <span style="color:var(--amber, #e0a050); font-weight:600">Online lookup is off, so covers and details aren't being found</span> <button class="btn sm pri" id="onlineOn" type="button">Turn it on</button>`);
+  }
+  async function viewAlbums() {
+    document.title = 'Music · MediaLab';
+    const p = new URLSearchParams({ sort: state.sort, limit: 500 });
+    if (state.q) p.set('q', state.q); if (state.genre) p.set('genre', state.genre); if (state.decade) p.set('decade', state.decade);
+    const [res, g, st] = await Promise.all([api('/api/music/albums?' + p), api('/api/music/genres'), statusLine()]);
+    $('#main').innerHTML = `
+      <div class="bar">
+        <select class="btn sm" id="sort" aria-label="Sort albums">${[['artist', 'Artist A–Z'], ['recent', 'Recently added'], ['title', 'Album A–Z'], ['year', 'Newest first'], ['oldest', 'Oldest first']].map(([v, l]) => `<option value="${v}" ${state.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <div class="chips">${g.genres.slice(0, 14).map(x => `<button class="chip ${state.genre === x.name ? 'on' : ''}" data-genre="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div>
+        <div class="chips">${g.decades.map(x => `<button class="chip ${String(state.decade) === String(x.decade) ? 'on' : ''}" data-decade="${x.decade}">${x.decade}s</button>`).join('')}</div>
+        <span class="status">${st}</span>
+      </div>
+      ${res.albums.length ? `<div class="grid">${res.albums.map(albumCard).join('')}</div>` :
+        `<div class="empty">${state.q || state.genre || state.decade ? 'No albums match.' : 'No music yet. Add the drive or folder your music is on in <a href="/library?sources=1">Drives &amp; folders</a>; albums appear here as it is scanned.'}</div>`}`;
+    $('#sort').onchange = e => { state.sort = e.target.value; viewAlbums(); };
+    const oo = $('#onlineOn'); if (oo) oo.onclick = async () => { try { await api('/api/music/settings', { method: 'POST', body: { online: true } }); toast('Looking up covers and details online'); setTimeout(viewAlbums, 1200); } catch (e) { toast(e.message); } };
+    const fa = $('#fillAll'); if (fa) fa.onclick = async () => { try { const r = await api('/api/music/fill-missing', { method: 'POST' }); toast(`Looking up ${r.queued} album${r.queued === 1 ? '' : 's'}`); setTimeout(viewAlbums, 1500); } catch (e) { toast(e.message); } };
+    $$('[data-genre]').forEach(b => b.onclick = () => { state.genre = state.genre === b.dataset.genre ? '' : b.dataset.genre; viewAlbums(); });
+    $$('[data-decade]').forEach(b => b.onclick = () => { state.decade = String(state.decade) === b.dataset.decade ? '' : b.dataset.decade; viewAlbums(); });
+    wireCards();
+    if (statusInfo && statusInfo.worker && statusInfo.worker.running) { clearTimeout(viewAlbums.t); viewAlbums.t = setTimeout(() => { if (!location.hash || location.hash === '#albums') refreshCovers(); }, 8000); }
+  }
+  async function refreshCovers() { // quietly swap in covers found online, without losing scroll
+    const y = window.scrollY; await viewAlbums(); window.scrollTo(0, y);
+  }
+  const albumCard = a => `<div class="alb" role="button" tabindex="0" data-album="${a.id}">
+      <div class="cov">${cover(a, a.album)}<button class="play" data-playalbum="${a.id}" aria-label="Play ${esc(a.album)}">${playIcon}</button></div>
+      <div class="t" title="${esc(a.album)}">${esc(a.album)}</div>
+      <div class="s">${esc(a.album_artist)}${a.year ? ' · ' + a.year : ''}</div></div>`;
+  function wireCards() {
+    $$('[data-album]').forEach(el => { el.onclick = e => { if (!e.target.closest('[data-playalbum]')) location.hash = 'album/' + el.dataset.album; };
+      el.onkeydown = e => { if (e.key === 'Enter') location.hash = 'album/' + el.dataset.album; }; });
+    $$('[data-playalbum]').forEach(b => b.onclick = async e => { e.stopPropagation(); const d = await api('/api/music/albums/' + b.dataset.playalbum); playList(d.tracks.map(t => trackFor(t, d.album)), 0); });
+  }
+
+  // ---------------------------------------------------------------- album page
+  async function viewAlbum(id) {
+    let d; try { d = await api('/api/music/albums/' + id); } catch (e) { $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    const a = d.album; document.title = `${a.album} · ${a.album_artist}`;
+    const multi = new Set(d.tracks.map(t => t.disc || 1)).size > 1;
+    let lastDisc = null;
+    const rows = d.tracks.map((t, i) => {
+      const disc = t.disc || 1; const head = multi && disc !== lastDisc ? `<div class="disc">Disc ${disc}</div>` : ''; lastDisc = disc;
+      return head + `<div class="tr" data-i="${i}" data-id="${t.id}"><span class="n">${t.track || '·'}</span>
+        <div><div title="${esc(t.original_title || '')}">${esc(t.title)}</div>${t.artist && t.artist !== a.album_artist ? `<div class="a">${esc(t.artist)}</div>` : ''}</div>
+        <span class="faint small">${t.browser_ok ? '' : 'may not play in the browser'}</span><span class="d">${fmt(t.duration)}</span></div>`; }).join('');
+    const lk = { found: 'Details found on MusicBrainz', not_found: 'Not found online', error: 'Online lookup failed (will retry)', pending: 'Looking up online…', skipped: '' }[a.lookup_state] || '';
+    $('#main').innerHTML = `
+      <div class="bar"><button class="btn sm" onclick="history.length > 1 ? history.back() : (location.hash = 'albums')">← Back</button></div>
+      <section class="hero"><div class="cov">${cover(a, a.album)}</div><div>
+        <div class="kicker">Album${a.disc_count > 1 ? ` · ${a.disc_count} discs` : ''}</div>
+        <h2>${esc(a.album)}</h2>
+        <div class="meta"><button class="linky" id="toArtist">${esc(a.album_artist)}</button>${a.year ? ' · ' + a.year : ''} · ${a.track_count} tracks · ${long(a.duration)}${a.genres.length ? ' · ' + a.genres.map(esc).join(', ') : ''}</div>
+        <div class="faint small" style="margin-top:4px">${esc(lk)}${a.release_date && a.release_date.length > 4 ? ' · first released ' + esc(a.release_date) : ''}${a.musicbrainz_url ? ` · <a href="${esc(a.musicbrainz_url)}" target="_blank" rel="noopener">MusicBrainz ↗</a>` : ''}</div>
+        <div class="acts"><button class="btn pri" id="playAll">${playIcon} Play</button><button class="btn" id="shufAll">Shuffle</button>
+          <button class="btn" id="addPl">Add to playlist</button><button class="btn" id="art">Choose artwork</button><button class="btn" id="edit">Fix details</button><button class="btn" id="relook">Fill in what's missing</button></div>
+      </div></section>
+      <div class="tracks">${rows}</div>
+      ${d.more_by_artist.length ? `<h3 class="sec">More by ${esc(a.album_artist)}</h3><div class="grid">${d.more_by_artist.map(albumCard).join('')}</div>` : ''}`;
+    const list = d.tracks.map(t => trackFor(t, a));
+    $('#playAll').onclick = () => playList(list, 0);
+    $('#shufAll').onclick = () => { player.shuffle = true; $('#shuf').classList.add('on'); playList(list, Math.floor(Math.random() * list.length)); };
+    $$('.tr').forEach(r => r.onclick = () => playList(list, +r.dataset.i));
+    $('#toArtist').onclick = () => { location.hash = 'artist/' + encodeURIComponent(a.album_artist); };
+    $('#relook').onclick = async () => { toast('Looking up…'); try { const r = await api(`/api/music/albums/${id}/lookup`, { method: 'POST' }); toast({ found: 'Filled in what was missing', not_found: 'No match. Try "Choose artwork" to search by hand.', error: "Couldn't reach the music sources right now", skipped: 'Nothing was missing' }[r.result] || 'Done'); viewAlbum(id); } catch (e) { toast(e.message); } };
+    $('#edit').onclick = () => editAlbum(a);
+    $('#art').onclick = () => pickArtwork(a);
+    $('#addPl').onclick = () => addToPlaylist({ album_id: a.id }, a.album);
+    wireCards(); markNow();
+  }
+  async function pickArtwork(a) {
+    const dlg = $('#artDlg'); $('#aqAlbum').value = a.album; $('#aqArtist').value = a.album_artist === 'Various Artists' ? '' : a.album_artist;
+    dlg.showModal();
+    const search = async () => {
+      $('#artBody').innerHTML = '<p class="muted">Asking every music source you have switched on…</p>';
+      let d; try { d = await api(`/api/music/albums/${a.id}/candidates?` + new URLSearchParams({ q_album: $('#aqAlbum').value.trim(), q_artist: $('#aqArtist').value.trim() })); }
+      catch (e) { $('#artBody').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+      const errs = Object.entries(d.errors || {});
+      $('#artBody').innerHTML = (d.candidates.length ? `<div class="cands">${d.candidates.map((c, i) => `<div class="cand">
+          <img src="${esc(c.thumb_url || c.cover_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+          <div><div class="src">${esc(c.source_label)}${c.link ? ` · <a href="${esc(c.link)}" target="_blank" rel="noopener">see ↗</a>` : ''}</div>
+            <div style="font-weight:600; font-size:13px">${esc(c.title)}</div><div class="muted small">${esc(c.artist || '')}${c.year ? ' · ' + c.year : ''}${c.track_count ? ' · ' + c.track_count + ' tracks' : ''}</div>
+            ${c.genres && c.genres.length ? `<div class="faint small">${c.genres.map(esc).join(', ')}</div>` : ''}</div>
+          <div class="acts"><button class="btn sm pri" type="button" data-use="${i}">Use this cover</button><button class="btn sm" type="button" data-use-all="${i}">Cover and details</button></div></div>`).join('')}</div>`
+        : '<p class="muted">No matches. Try a shorter album name, or paste a picture link below.</p>')
+        + (errs.length ? `<p class="faint small">Couldn't reach: ${errs.map(([k]) => esc(k)).join(', ')}.</p>` : '')
+        + `<p class="faint small">Sources: ${esc((d.sources || []).join(', '))}. Add Discogs or Last.fm keys in <a href="/settings#music">Settings → Music</a> for more.</p>`;
+      const use = async (i, details) => { try { const r = await api(`/api/music/albums/${a.id}/use`, { method: 'POST', body: { candidate: d.candidates[i], cover: true, details } });
+        toast(r.applied.length ? 'Updated: ' + r.applied.join(', ') : 'Nothing new to use'); dlg.close(); viewAlbum(a.id); } catch (e) { toast(e.message); } };
+      $$('#artBody [data-use]').forEach(b => b.onclick = () => use(+b.dataset.use, false));
+      $$('#artBody [data-use-all]').forEach(b => b.onclick = () => use(+b.dataset.useAll, true));
+    };
+    $('#aqGo').onclick = search;
+    $('#artUrlGo').onclick = async () => { try { await api(`/api/music/albums/${a.id}/cover-url`, { method: 'POST', body: { url: $('#artUrl').value.trim() } }); toast('Cover saved'); dlg.close(); viewAlbum(a.id); } catch (e) { toast(e.message); } };
+    search();
+  }
+  async function pickPhoto(name) {
+    const dlg = $('#artDlg'); dlg.showModal();
+    dlg.querySelector('h3').textContent = 'Choose a photo of ' + name;
+    $('#aqAlbum').parentElement.hidden = true;
+    $('#artBody').innerHTML = '<p class="muted">Looking on TheAudioDB, Deezer and Wikimedia…</p>';
+    const done = () => { dlg.querySelector('h3').textContent = 'Choose artwork and details'; $('#aqAlbum').parentElement.hidden = false; };
+    dlg.addEventListener('close', done, { once: true });
+    let d; try { d = await api('/api/music/artist-photo-options/' + encodeURIComponent(name)); } catch (e) { $('#artBody').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+    $('#artBody').innerHTML = d.options.length ? `<div class="cands">${d.options.map((o, i) => `<div class="cand">
+        <img src="${esc(o.thumb || o.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <div class="src">${esc(o.label)}${o.exact ? '' : ' · <span class="faint">name differs</span>'}${o.link ? ` · <a href="${esc(o.link)}" target="_blank" rel="noopener">see ↗</a>` : ''}</div>
+        <div class="acts"><button class="btn sm pri" type="button" data-photo="${i}">Use this photo</button></div></div>`).join('')}</div>`
+      : '<p class="muted">No photos found. Paste a picture link below.</p>';
+    const save = async body => { try { await api('/api/music/artist-photo/' + encodeURIComponent(name), { method: 'POST', body }); toast('Photo saved'); dlg.close(); viewArtist(name); } catch (e) { toast(e.message); } };
+    $$('#artBody [data-photo]').forEach(b => b.onclick = () => save({ option: d.options[+b.dataset.photo] }));
+    $('#artUrlGo').onclick = () => save({ url: $('#artUrl').value.trim() });
+  }
+
+  // ---------------------------------------------------------------- check albums one by one
+  // A pop-up that steps through every album: the cover now, other covers found online, and the album's details,
+  // to confirm or correct. Progress is remembered, so it can be done a few albums at a time.
+  let chk = { seen: [], cur: null, pick: null, cands: [] };
+  async function openCheck() {
+    const dlg = $('#chkDlg'); if (!dlg.open) dlg.showModal();
+    dlg.onclose = () => { if (location.hash === '#check') history.replaceState(null, '', '#albums'); refreshReviewCount(); route(); };
+    chk.seen = []; nextCheck();
+  }
+  async function nextCheck(skippedToo) {
+    $('#chkBody').innerHTML = '<p class="muted">Loading the next album…</p>';
+    let d; try { d = await api('/api/music/check/next?exclude=' + chk.seen.join(',') + (skippedToo ? '&skipped_too=true' : '')); } catch (e) { $('#chkBody').textContent = e.message; return; }
+    const c = d.counts; $('#chkCount').textContent = `${c.checked} of ${c.total} checked`;
+    $('#chkBar').style.width = (c.total ? c.checked / c.total * 100 : 0) + '%';
+    if (!d.album) {
+      $('#chkBody').innerHTML = `<div class="empty">${c.total ? 'Every album is checked, apart from any you skipped.' : 'No albums yet.'}${c.skipped ? `<p><button class="btn" type="button" id="chkSkipped">Go through the ${c.skipped} you skipped</button></p>` : ''}</div>`;
+      const sk = $('#chkSkipped'); if (sk) sk.onclick = () => { chk.seen = []; chk.skipped = true; nextCheck(true); };
+      return;
+    }
+    drawCheck(d);
+  }
+  function drawCheck(d) {
+    const a = d.album; chk.cur = a; chk.pick = null; chk.cands = [];
+    $('#chkBody').innerHTML = `<p class="small" style="margin:0 0 10px"><span class="muted">${esc(d.why)}</span></p>
+      <div class="chk-main">
+        <div class="now">${a.cover_url ? `<img src="${esc(a.cover_url)}" alt="Cover now">` : '<div class="ph muted">No cover</div>'}
+          <div class="faint small" style="margin-top:6px">${a.cover_url ? 'Cover now' + (a.cover_from ? ' (from ' + esc(a.cover_from) + ')' : a.cover_source ? ' (' + esc(a.cover_source) + ')' : '') : ''}</div></div>
+        <div>
+          <div class="f"><label for="cA">Album</label><input id="cA" class="btn" style="text-align:left" value="${esc(a.album)}">
+            <label for="cR">Artist</label><input id="cR" class="btn" style="text-align:left" value="${esc(a.album_artist)}">
+            <label for="cY">Year</label><input id="cY" class="btn" style="text-align:left; max-width:120px" inputmode="numeric" value="${esc(a.year || '')}">
+            <label for="cG">Genres</label><input id="cG" class="btn" style="text-align:left" value="${esc((a.genres || []).join(', '))}" placeholder="e.g. Reggae, Dub"></div>
+          <div class="chk-tracks">${d.tracks.length} track${d.tracks.length === 1 ? "" : "s"}: ${d.tracks.slice(0, 30).map(t => esc(t.title)).join(' · ')}</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px">
+            <button class="btn pri" type="button" id="cOk">✓ Correct, next</button>
+            <button class="btn" type="button" id="cSkip">Skip for now</button>
+            <button class="btn" type="button" id="cAgain" title="Search the music sources again with the album and artist as typed">Search again</button>
+            <a class="btn" href="#album/${a.id}" id="cOpen">Open album</a></div>
+        </div></div>
+      <h4 style="margin:18px 0 0; font-size:14px">Other covers found online <span class="faint small" id="cMsg">looking…</span></h4>
+      <div class="chk-cands" id="cCands"></div>
+      <div style="display:flex; gap:8px; margin-top:8px"><input id="cUrl" class="btn" style="flex:1; text-align:left" placeholder="…or paste a picture link"><button class="btn sm" type="button" id="cUrlGo">Use link</button></div>`;
+    $('#cOk').onclick = () => confirmCheck();
+    $('#cSkip').onclick = async () => { chk.seen.push(a.id); try { await api('/api/music/check/' + a.id, { method: 'POST', body: { outcome: 'skipped' } }); } catch (e) {} nextCheck(chk.skipped); };
+    $('#cOpen').onclick = () => $('#chkDlg').close();
+    $('#cUrlGo').onclick = async () => { const u = $('#cUrl').value.trim(); if (!u) return; try { await api(`/api/music/albums/${a.id}/cover-url`, { method: 'POST', body: { url: u } }); toast('Cover saved'); confirmCheck(true); } catch (e) { toast(e.message); } };
+    $('#cAgain').onclick = () => findCands(a, $('#cA').value.trim(), $('#cR').value.trim());
+    findCands(a, '', '');
+  }
+  function findCands(a, qa, qr) {
+    $('#cMsg').textContent = 'looking…'; $('#cCands').innerHTML = '';
+    const q = new URLSearchParams(); if (qa) q.set('q_album', qa); if (qr && qr !== 'Unknown artist') q.set('q_artist', qr);
+    api(`/api/music/albums/${a.id}/candidates?${q}`).then(r => {
+      if (chk.cur !== a) return;
+      chk.cands = r.candidates.filter(c => c.thumb_url || c.cover_url);
+      $('#cMsg').textContent = chk.cands.length ? 'pick one to use it, then confirm'
+        : (r.errors && Object.keys(r.errors).length ? "couldn't reach " + Object.keys(r.errors).join(', ') + '. ' : 'none found. ') + 'Fix the album or artist above and press Search again.';
+      $('#cCands').innerHTML = chk.cands.map((c, i) => `<button class="chk-c" type="button" data-ci="${i}" title="${esc(c.title)} · ${esc(c.artist || '')}">
+          <img src="${esc(c.thumb_url || c.cover_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+          <div class="src">${esc(c.source_label)}</div><div>${esc(c.title)}</div><div class="faint">${esc(c.artist || '')}${c.year ? ' · ' + c.year : ''}</div></button>`).join('');
+      $$('#cCands [data-ci]').forEach(b => b.onclick = () => {
+        const on = !b.classList.contains('on'); $$('#cCands .chk-c').forEach(x => x.classList.remove('on'));
+        chk.pick = on ? chk.cands[+b.dataset.ci] : null; if (on) b.classList.add('on');
+        // fill in the year and genres from the pick where they're empty
+        if (on) { if (!$('#cY').value && chk.pick.year) $('#cY').value = chk.pick.year; if (!$('#cG').value && (chk.pick.genres || []).length) $('#cG').value = chk.pick.genres.join(', '); }
+        $('#cOk').textContent = on ? '✓ Use this cover, next' : '✓ Correct, next';
+      });
+    }).catch(() => { $('#cMsg').textContent = "couldn't reach the music sources"; });
+  }
+  async function confirmCheck(coverDone) {
+    const a = chk.cur; if (!a) return;
+    $('#cOk').disabled = true;
+    try {
+      if (chk.pick && !coverDone) await api(`/api/music/albums/${a.id}/use`, { method: 'POST', body: { candidate: chk.pick, cover: true, details: false } });
+      const y = parseInt($('#cY').value, 10);
+      await api('/api/music/check/' + a.id, { method: 'POST', body: { outcome: 'ok', album: $('#cA').value.trim(), album_artist: $('#cR').value.trim(),
+        year: y >= 1000 && y <= 2100 ? y : null, genres: $('#cG').value.split(',').map(x => x.trim()).filter(Boolean) } });
+      chk.seen.push(a.id); nextCheck(chk.skipped);
+    } catch (e) { toast(e.message); $('#cOk').disabled = false; }
+  }
+  // Enter confirms (when not typing in a box)
+  $('#chkDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && !['INPUT', 'BUTTON', 'A'].includes(e.target.tagName)) { e.preventDefault(); confirmCheck(); } });
+
+  async function refreshReviewCount() {
+    api('/api/music/check/status').then(c => { $('#chkN').textContent = c.left ? ` · ${c.left}` : ' ✓'; }).catch(() => {});
+    try { const q = await api('/api/music/art/queue?limit=1'); const n = (q.counts || {}).ready || 0; $('#revN').textContent = n ? ` · ${n}` : ''; } catch (e) {}
+  }
+  async function viewReview() {
+    document.title = 'Artwork to review · MediaLab';
+    const q = await api('/api/music/art/queue?limit=30');
+    const head = `<div class="bar"><p class="muted" style="margin:0; flex:1">Albums still without a cover. MediaLab looks for options in the background, a few albums at a time, and keeps them here for you to work through whenever you like.
+        ${q.no_cover} without a cover · ${(q.counts || {}).ready || 0} with options to look at · ${q.not_checked_yet} not looked at yet${q.scout && q.scout.running ? ' · looking now…' : ''}</p>
+        <button class="btn sm" id="scoutNow">Look for more now</button></div>`;
+    if (!q.items.length) { $('#main').innerHTML = head + `<div class="empty">${q.no_cover ? 'Nothing waiting right now. New options appear here as they are found.' : 'Every album has a cover.'}</div>`; wireScout(); return; }
+    $('#main').innerHTML = head + q.items.map(({ album: a, candidates }, k) => `<section data-rev="${a.id}" style="border-top:1px solid var(--line); padding:18px 0">
+        <div style="display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; margin-bottom:10px">
+          <h3 style="font:600 20px var(--serif); margin:0"><a href="#album/${a.id}" style="text-decoration:none">${esc(a.album)}</a></h3>
+          <span class="muted">${esc(a.album_artist)}${a.year ? ' · ' + a.year : ''} · ${a.track_count} tracks</span><span style="flex:1"></span>
+          <button class="btn sm" data-skip="${a.id}">Skip for now</button><button class="btn sm" data-nofit="${a.id}">None of these</button>
+          <button class="btn sm" data-search="${a.id}">Search by hand</button></div>
+        <div class="cands" style="max-height:none; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr))">${candidates.map((c, i) => `<div class="cand">
+          <img src="${esc(c.thumb_url || c.cover_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+          <div class="src">${esc(c.source_label || c.source)}</div><div class="small"><b>${esc(c.title)}</b><br><span class="muted">${esc(c.artist || '')}${c.year ? ' · ' + c.year : ''}</span></div>
+          <div class="acts"><button class="btn sm pri" data-pick="${k}:${i}">Use this</button></div></div>`).join('')}</div></section>`).join('');
+    const hide = id => { const el = document.querySelector(`[data-rev="${id}"]`); if (el) el.hidden = true; refreshReviewCount(); };
+    $$('[data-pick]').forEach(b => b.onclick = async () => { const [k, i] = b.dataset.pick.split(':').map(Number); const it = q.items[k];
+      try { await api('/api/music/art/queue/' + it.album.id, { method: 'POST', body: { action: 'use', candidate: it.candidates[i] } }); toast('Cover saved'); hide(it.album.id); } catch (e) { toast(e.message); } });
+    $$('[data-skip]').forEach(b => b.onclick = async () => { await api('/api/music/art/queue/' + b.dataset.skip, { method: 'POST', body: { action: 'skip' } }).catch(() => {}); hide(b.dataset.skip); });
+    $$('[data-nofit]').forEach(b => b.onclick = async () => { await api('/api/music/art/queue/' + b.dataset.nofit, { method: 'POST', body: { action: 'none_fit' } }).catch(() => {}); hide(b.dataset.nofit); });
+    $$('[data-search]').forEach(b => b.onclick = async () => { const d = await api('/api/music/albums/' + b.dataset.search); pickArtwork(d.album); });
+    wireScout();
+  }
+  function wireScout() { const b = $('#scoutNow'); if (b) b.onclick = async () => { await api('/api/music/art/scout', { method: 'POST' }).catch(() => {}); toast('Looking for options; they appear here as they are found'); setTimeout(viewReview, 8000); }; }
+
+  // ---------------------------------------------------------------- playlists
+  const mosaic = p => { const c = p.covers || []; return `<div class="mosaic${c.length < 4 ? ' one' : ''}">${c.length >= 4 ? c.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')
+      : c.length ? `<img src="${esc(c[0])}" alt="" loading="lazy" style="opacity:.55"><div class="ph">${esc(p.name)}</div>`
+      : `<div class="ph" style="background:linear-gradient(135deg,hsl(${hue(p.name)},30%,30%),hsl(${(hue(p.name) + 60) % 360},26%,18%))">${esc(p.name)}</div>`}</div>`; };
+  const plCard = p => `<button class="pl" data-pl="${esc(p.id)}">${mosaic(p)}<div class="t">${esc(p.name)}</div><div class="s">${p.count} songs · ${long(p.duration)}</div></button>`;
+  async function viewPlaylists() {
+    document.title = 'Playlists · MediaLab';
+    const d = await api('/api/music/playlists');
+    const groups = {};
+    d.made_for_you.forEach(p => (groups[p.group] = groups[p.group] || []).push(p));
+    const order = ['For you', 'Genres', 'Moods', 'Similar artists', 'Decades'];
+    $('#main').innerHTML = `<div class="bar"><p class="muted" style="margin:0; flex:1">Playlists made from your music update by themselves as your library grows. Save any of them as your own, or start one from scratch.</p>
+        <button class="btn sm" id="newPl">New playlist</button></div>
+      ${d.mine.length ? `<h2 class="grp">Your playlists</h2><div class="pls">${d.mine.map(plCard).join('')}</div>` : ''}
+      ${order.concat(Object.keys(groups).filter(g => !order.includes(g))).filter(g => groups[g]).map(g => `<h2 class="grp">${esc(g)}</h2><div class="pls">${groups[g].map(plCard).join('')}</div>`).join('')
+        || '<div class="empty">Playlists appear here once your music has been scanned.</div>'}`;
+    $$('[data-pl]').forEach(b => b.onclick = () => { location.hash = 'playlist/' + encodeURIComponent(b.dataset.pl); });
+    $('#newPl').onclick = async () => { const name = prompt('Name the playlist'); if (!name) return;
+      const p = await api('/api/music/playlists', { method: 'POST', body: { name } }); location.hash = 'playlist/' + encodeURIComponent(p.id); };
+  }
+  async function viewPlaylist(id) {
+    let p; try { p = await api('/api/music/playlists/' + id); } catch (e) { $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    document.title = p.name + ' · MediaLab';
+    const mine = String(p.id).startsWith('mine:');
+    $('#main').innerHTML = `<div class="bar"><button class="btn sm" onclick="location.hash='playlists'">← Playlists</button></div>
+      <section class="hero"><div style="max-width:260px">${mosaic(p)}</div><div>
+        <div class="kicker">${mine ? 'Your playlist' : 'Made for you'}${p.keeps_updating ? ' · keeps updating' : ''}</div><h2>${esc(p.name)}</h2>
+        <div class="meta">${esc(p.description || '')}${p.description ? ' · ' : ''}${p.count} songs · ${long(p.duration)}</div>
+        <div class="acts"><button class="btn pri" id="plPlay">${playIcon} Play</button><button class="btn" id="plShuf">Shuffle</button>
+          ${mine ? '<button class="btn" id="plRen">Rename</button><button class="btn" id="plDel">Delete</button>' : '<button class="btn" id="plSave">Save as my playlist</button>'}</div></div></section>
+      <div class="tracks">${p.tracks.map((t, i) => `<div class="tr" data-i="${i}" data-id="${t.id}"><span class="n">${i + 1}</span>
+        <div><div>${esc(t.title)}</div><div class="a">${esc(t.artist || '')}${t.album ? ' · ' + esc(t.album) : ''}</div></div>
+        <span>${p.editable ? `<button class="btn sm" data-mv="${i}:-1" ${i ? '' : 'disabled'} aria-label="Move up">↑</button> <button class="btn sm" data-mv="${i}:1" ${i < p.tracks.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button> <button class="btn sm" data-rm="${i}" aria-label="Take out">✕</button>` : ''}</span>
+        <span class="d">${fmt(t.duration)}</span></div>`).join('') || '<div class="empty">No songs yet. Add albums with "Add to playlist" on any album page.</div>'}</div>`;
+    const list = p.tracks.map(t => trackFor(t, t.album_id ? { id: t.album_id, album: t.album, cover_url: t.cover_url } : null));
+    $('#plPlay').onclick = () => playList(list, 0);
+    $('#plShuf').onclick = () => { player.shuffle = true; $('#shuf').classList.add('on'); playList(list, Math.floor(Math.random() * list.length)); };
+    $$('.tr').forEach(r => r.onclick = e => { if (!e.target.closest('button')) playList(list, +r.dataset.i); });
+    const ids = p.tracks.map(t => t.id);
+    const saveIds = async arr => { await api(`/api/music/playlists/${p.id}`, { method: 'PATCH', body: { item_ids: arr } }); viewPlaylist(id); };
+    $$('[data-mv]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.mv.split(':').map(Number); const a = ids.slice(); [a[i], a[i + d]] = [a[i + d], a[i]]; saveIds(a); });
+    $$('[data-rm]').forEach(b => b.onclick = () => { const a = ids.slice(); a.splice(+b.dataset.rm, 1); saveIds(a); });
+    const sv = $('#plSave'); if (sv) sv.onclick = async () => {
+      const name = prompt('Name your playlist', p.name); if (!name) return;
+      const keep = confirm('Keep it updating as your library grows?\n\nOK: keeps updating.  Cancel: keep today\'s songs as they are.');
+      const n = await api('/api/music/playlists', { method: 'POST', body: { name, from_id: p.id, keep_updating: keep } });
+      toast('Saved to your playlists'); location.hash = 'playlist/' + encodeURIComponent(n.id); };
+    const rn = $('#plRen'); if (rn) rn.onclick = async () => { const name = prompt('Rename playlist', p.name); if (!name) return; await api(`/api/music/playlists/${p.id}`, { method: 'PATCH', body: { name } }); viewPlaylist(id); };
+    const dl = $('#plDel'); if (dl) dl.onclick = async () => { if (!confirm(`Delete "${p.name}"? The songs stay in your library.`)) return; await api(`/api/music/playlists/${p.id}`, { method: 'DELETE' }); location.hash = 'playlists'; };
+    markNow();
+  }
+  async function addToPlaylist(body, label) {
+    const d = await api('/api/music/playlists');
+    const names = d.mine.map((p, i) => `${i + 1}. ${p.name}`).join('\n');
+    const ans = prompt(`Add ${label} to which playlist? Type its number${d.mine.length ? '' : ''}, or a new name.\n\n${names}`);
+    if (!ans) return;
+    const n = parseInt(ans, 10);
+    const target = n && d.mine[n - 1];
+    try {
+      if (target) await api(`/api/music/playlists/${target.id}/add`, { method: 'POST', body });
+      else await api('/api/music/playlists', { method: 'POST', body: Object.assign({ name: ans.trim() }, body) });
+      toast(`Added to ${target ? target.name : ans.trim()}`);
+    } catch (e) { toast(e.message); }
+  }
+
+  function editAlbum(a) {
+    $('#eAlb').value = a.album; $('#eArt').value = a.album_artist; $('#eYear').value = a.year || ''; $('#eGen').value = a.genres.join(', '); $('#eMb').value = '';
+    const dlg = $('#editDlg'); dlg.showModal();
+    dlg.onclose = async () => {
+      if (dlg.returnValue !== 'save') return;
+      const body = { album: $('#eAlb').value.trim(), album_artist: $('#eArt').value.trim(), genres: $('#eGen').value.split(',').map(s => s.trim()).filter(Boolean) };
+      const y = parseInt($('#eYear').value, 10); if (y) body.year = y;
+      if ($('#eMb').value.trim()) body.mb_release_id = $('#eMb').value.trim();
+      try { await api('/api/music/albums/' + a.id, { method: 'PATCH', body }); toast('Saved'); viewAlbum(a.id); } catch (e) { toast(e.message); }
+    };
+  }
+
+  // ---------------------------------------------------------------- artists
+  async function viewArtists() {
+    document.title = 'Artists · MediaLab';
+    const res = await api('/api/music/artists?q=' + encodeURIComponent(state.q));
+    const letters = new Set(res.artists.map(a => a.letter));
+    let last = null;
+    const items = res.artists.map(a => { const h = a.letter !== last ? `<div class="lh" id="L-${a.letter}">${a.letter}</div>` : ''; last = a.letter;
+      return h + `<button class="art" data-artist="${esc(a.name)}"><span class="av">${a.photo_url || a.cover_url ? `<img src="${esc(a.photo_url || a.cover_url)}" alt="" loading="lazy">` : esc((a.name || '?').replace(/^the\s+/i, '')[0])}</span>
+        <span><b>${esc(a.name)}</b><br><span class="muted small">${a.albums ? `${a.albums} album${a.albums > 1 ? 's' : ''} · ` : ''}${a.tracks} tracks</span></span></button>`; }).join('');
+    $('#main').innerHTML = `<nav class="letters" aria-label="Jump to letter">${'#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<a href="#" data-l="${l}" class="${letters.has(l) ? '' : 'off'}">${l}</a>`).join('')}</nav>
+      ${res.artists.length ? `<div class="artists">${items}</div>` : '<div class="empty">No artists match.</div>'}`;
+    $$('[data-l]').forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById('L-' + a.dataset.l); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
+    $$('[data-artist]').forEach(b => b.onclick = () => { location.hash = 'artist/' + encodeURIComponent(b.dataset.artist); });
+  }
+  async function viewArtist(name) {
+    document.title = name + ' · MediaLab';
+    const [d, info] = await Promise.all([api('/api/music/artists/' + encodeURIComponent(name)), api('/api/music/artist-info/' + encodeURIComponent(name)).catch(() => ({}))]);
+    const all = [];
+    for (const a of d.albums) { const x = await api('/api/music/albums/' + a.id).catch(() => null); if (x) all.push(...x.tracks.map(t => trackFor(t, x.album))); }
+    const loose = d.tracks.map(t => trackFor(t, null));
+    $('#main').innerHTML = `
+      <div class="bar"><button class="btn sm" onclick="location.hash='artists'">← Artists</button></div>
+      <section class="hero" style="grid-template-columns:200px 1fr"><div class="cov" style="border-radius:50%">${info.photo_url ? `<img src="${esc(info.photo_url)}" alt="">` : cover(d.albums.find(a => a.cover_url), name)}</div><div>
+        <div class="kicker">Artist</div><h2>${esc(name)}</h2>
+        <div class="meta">${d.albums.length} album${d.albums.length === 1 ? '' : 's'}${d.tracks.length ? ` · ${d.tracks.length} other song${d.tracks.length === 1 ? "" : "s"}` : ''}</div>
+        <div class="acts"><button class="btn pri" id="pa">${playIcon} Play all</button><button class="btn" id="sa">Shuffle</button>
+          <button class="btn" id="photoBtn">${info.photo_url ? 'Change photo' : 'Find a photo'}</button>
+          <a class="btn" href="/library?artist=${encodeURIComponent(name)}">Videos and more in Library</a></div>
+        ${info.bio ? `<details style="margin-top:12px; max-width:760px"><summary class="muted">About ${esc(name)}</summary><p class="muted small" style="white-space:pre-line">${esc(info.bio)}</p></details>` : ''}</div></section>
+      ${d.albums.length ? `<h3 class="sec">Albums</h3><div class="grid">${d.albums.map(albumCard).join('')}</div>` : ''}
+      ${d.appears_on.length ? `<h3 class="sec">Appears on</h3><div class="grid">${d.appears_on.map(albumCard).join('')}</div>` : ''}
+      ${loose.length ? `<h3 class="sec">Songs not on an album</h3><div class="tracks">${d.tracks.map((t, i) => `<div class="tr" data-li="${i}" data-id="${t.id}"><span class="n">${i + 1}</span><div>${esc(t.title)}</div><span></span><span class="d">${fmt(t.duration)}</span></div>`).join('')}</div>` : ''}`;
+    const everything = all.concat(loose);
+    $('#pa').onclick = () => everything.length && playList(everything, 0);
+    $('#photoBtn').onclick = () => pickPhoto(name);
+    $('#sa').onclick = () => { if (!everything.length) return; player.shuffle = true; $('#shuf').classList.add('on'); playList(everything, Math.floor(Math.random() * everything.length)); };
+    $$('[data-li]').forEach(r => r.onclick = () => playList(loose, +r.dataset.li));
+    wireCards(); markNow();
+  }
+
+  async function viewSongs() {
+    document.title = 'Loose songs · MediaLab';
+    const d = await api('/api/music/tracks');
+    const list = d.tracks.filter(t => !state.q || (t.title + ' ' + (t.artist || '')).toLowerCase().includes(state.q.toLowerCase()));
+    $('#main').innerHTML = `<p class="muted">Songs whose files don't say which album they're on. Fix one in <a href="/library?type=Music">Library</a> to move it into an album.</p>
+      ${list.length ? `<div class="tracks">${list.map((t, i) => `<div class="tr" data-i="${i}" data-id="${t.id}"><span class="n">${i + 1}</span><div><div>${esc(t.title)}</div><div class="a">${esc(t.artist || 'Unknown artist')}</div></div><span></span><span class="d">${fmt(t.duration)}</span></div>`).join('')}</div>` : '<div class="empty">Every song is on an album.</div>'}`;
+    const q = list.map(t => trackFor(t, null));
+    $$('.tr').forEach(r => r.onclick = () => playList(q, +r.dataset.i));
+    markNow();
+  }
+
+  // ---------------------------------------------------------------- player (keeps playing while you browse)
+  const audio = $('#audio');
+  const player = { list: [], i: -1, shuffle: false, order: [] };
+  const trackFor = (t, album) => ({ id: t.id, title: t.title, artist: t.artist || (album && album.album_artist) || '', url: t.stream_url,
+    album: album ? { id: album.id, album: album.album, cover_url: album.cover_url } : null });
+  function playList(list, i) {
+    if (!list.length) return;
+    player.list = list; player.order = list.map((_, k) => k);
+    if (player.shuffle) { const rest = player.order.filter(k => k !== i).sort(() => Math.random() - .5); player.order = [i, ...rest]; }
+    player.pos = player.order.indexOf(i); load();
+  }
+  function load() {
+    const t = player.list[player.order[player.pos]]; if (!t) return;
+    audio.src = t.url; audio.play().catch(() => {});
+    $('#player').hidden = false;
+    $('#npT').textContent = t.title; $('#npA').textContent = [t.artist, t.album && t.album.album].filter(Boolean).join(' · ');
+    $('#npCov').innerHTML = cover(t.album, (t.album && t.album.album) || t.title);
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: (t.album && t.album.album) || '',
+        artwork: t.album && t.album.cover_url ? [{ src: t.album.cover_url, sizes: '500x500' }] : [] });
+    }
+    try { localStorage.setItem('ml-music-last', JSON.stringify({ list: player.list, order: player.order, pos: player.pos })); } catch (e) {}
+    markNow();
+  }
+  function markNow() { const t = player.list[player.order[player.pos]]; $$('.tr').forEach(r => r.classList.toggle('now', !!t && +r.dataset.id === t.id)); }
+  const step = d => { const n = player.pos + d; if (n < 0 || n >= player.order.length) return false; player.pos = n; load(); return true; };
+  audio.onended = () => { if (!step(1)) { $('#pp').innerHTML = playIcon; } };
+  audio.onplay = () => { $('#pp').innerHTML = pauseIcon; }; audio.onpause = () => { $('#pp').innerHTML = playIcon; };
+  audio.onerror = () => { toast("This file can't play in the browser; skipping."); setTimeout(() => step(1), 800); };
+  let countedId = null;
+  audio.addEventListener('timeupdate', () => { const t = player.list[player.order[player.pos]];
+    if (t && countedId !== t.id && audio.currentTime >= Math.min(30, (audio.duration || 60) - 1)) { countedId = t.id; fetch('/api/music/played/' + t.id, { method: 'POST' }).catch(() => {}); } });
+  audio.ontimeupdate = () => { $('#cur').textContent = fmt(audio.currentTime); $('#dur').textContent = fmt(audio.duration);
+    if (!seeking && audio.duration) $('#pos').value = Math.round(audio.currentTime / audio.duration * 1000); };
+  let seeking = false;
+  $('#pos').oninput = () => { seeking = true; }; $('#pos').onchange = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; seeking = false; };
+  $('#vol').oninput = e => { audio.volume = +e.target.value; };
+  $('#pp').innerHTML = playIcon;
+  $('#pp').onclick = () => audio.paused ? audio.play() : audio.pause();
+  $('#next').onclick = () => step(1); $('#prev').onclick = () => { if (audio.currentTime > 4) audio.currentTime = 0; else step(-1); };
+  $('#shuf').onclick = () => { player.shuffle = !player.shuffle; $('#shuf').classList.toggle('on', player.shuffle);
+    if (player.list.length) { const cur = player.order[player.pos]; playListKeep(cur); } };
+  function playListKeep(cur) { player.order = player.list.map((_, k) => k); if (player.shuffle) { const rest = player.order.filter(k => k !== cur).sort(() => Math.random() - .5); player.order = [cur, ...rest]; } player.pos = player.order.indexOf(cur); }
+  $('#goAlb').onclick = () => { const t = player.list[player.order[player.pos]]; if (t && t.album) location.hash = 'album/' + t.album.id; };
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+    navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
+  }
+  document.addEventListener('keydown', e => { if (e.target.matches('input, select, textarea') || $('#player').hidden) return; if (e.code === 'Space') { e.preventDefault(); $('#pp').click(); } });
+
+  // pick up where you left off (paused, so nothing blares on page load)
+  try { const last = JSON.parse(localStorage.getItem('ml-music-last') || 'null');
+    if (last && last.list && last.list.length) { Object.assign(player, last); const t = player.list[player.order[player.pos]];
+      if (t) { audio.src = t.url; $('#player').hidden = false; $('#npT').textContent = t.title; $('#npA').textContent = [t.artist, t.album && t.album.album].filter(Boolean).join(' · '); $('#npCov').innerHTML = cover(t.album, (t.album && t.album.album) || t.title); } } } catch (e) {}
+
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('artist') && !location.hash) location.hash = 'artist/' + encodeURIComponent(qp.get('artist'));
+  else if (qp.get('album') && !location.hash) location.hash = 'album/' + qp.get('album');
+  route();
+})();
+</script>
+</body>
+</html>

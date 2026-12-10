@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic
+python-multipart
+
+# Photos: thumbnails and HEIC pictures from phones
+pillow
+pillow-heif
+
+# Smart photo search, albums and near-duplicates (photo_smart.py); optional
+numpy
+onnxruntime
+tokenizers

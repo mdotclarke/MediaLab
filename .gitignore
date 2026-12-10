@@ -1,0 +1,17 @@
+# personal data never belongs in this repository
+*.db
+*.db-wal
+*.db-shm
+*.log
+backups/
+hub_cache/
+demo-media/
+uploads/
+.env
+cookies*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

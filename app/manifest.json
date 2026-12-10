@@ -1,0 +1,9 @@
+{
+  "name": "MediaLab",
+  "short_name": "MediaLab",
+  "start_url": "/library",
+  "display": "standalone",
+  "background_color": "#171412",
+  "theme_color": "#120f0e",
+  "icons": [{ "src": "/app/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

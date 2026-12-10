@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Photos · MediaLab</title>
+<style>
+  :root {
+    --bg: #171412; --panel: #221e1b; --panel2: #2d2824; --line: rgba(243,237,228,.12);
+    --ink: #f3ede4; --muted: #b8aea2; --faint: #8a8076; --sage: #6f9a7f; --amber: #c28846; --terra: #c0785c;
+    --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); }
+  a { color: inherit; } button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+           padding: 14px 24px; background: rgba(23,20,18,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header h1 { font: 600 26px var(--serif); margin: 0 6px 0 0; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; flex-wrap: wrap; }
+  .seg a, .seg button { padding: 6px 14px; border-radius: 999px; text-decoration: none; color: var(--muted); border: 0; background: none; cursor: pointer; }
+  .seg .on { background: var(--panel2); color: var(--amber); }
+  .btn { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 10px; cursor: pointer; text-decoration: none; }
+  .btn:hover { background: var(--panel2); } .btn.pri { background: var(--sage); border-color: var(--sage); color: #10140f; font-weight: 600; }
+  .btn.sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; } .btn.on { color: var(--amber); border-color: var(--amber); }
+  main { padding: 16px 24px 80px; }
+  .muted { color: var(--muted); } .faint { color: var(--faint); } .small { font-size: 13px; }
+  .years { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+  .pill { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
+  .pill.on { background: var(--amber); color: #1b1512; border-color: var(--amber); }
+  h2.month { font: 600 24px var(--serif); margin: 26px 0 4px; position: sticky; top: 64px; background: var(--bg); padding: 6px 0; z-index: 2; }
+  .event { margin: 10px 0 18px; }
+  .event h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; display: flex; gap: 10px; align-items: center; }
+  .event h3 .act { font-weight: 400; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; }
+  .ph { position: relative; aspect-ratio: 1; background: var(--panel2); border-radius: 4px; overflow: hidden; cursor: pointer; border: 0; padding: 0; }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph .vid { position: absolute; left: 6px; bottom: 5px; color: #fff; font-size: 12px; background: rgba(0,0,0,.55); border-radius: 999px; padding: 2px 8px 2px 6px; }
+  #view .stage video { max-width: 100%; max-height: 100%; background: #000; }
+  .ph .fav { position: absolute; right: 6px; top: 4px; color: #ffcf6e; text-shadow: 0 1px 4px #000; }
+  .ph .sel { position: absolute; left: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.3); display: none; }
+  body.selecting .ph .sel { display: block; } .ph.picked .sel { background: var(--amber); border-color: var(--amber); }
+  .ph.picked img { opacity: .7; } .ph.hid img { opacity: .4; }
+  .selbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px;
+            display: none; gap: 8px; align-items: center; flex-wrap: wrap; box-shadow: 0 12px 40px rgba(0,0,0,.5); z-index: 8; }
+  body.selecting .selbar { display: flex; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .card .pic { aspect-ratio: 16/10; background: var(--panel2) center/cover no-repeat; }
+  .card .b { padding: 10px 12px; } .card .b b { display: block; }
+  .card .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(720px, 94vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  .dlg-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); } .dlg-head h2 { margin: 0; font: 600 20px var(--serif); flex: 1; }
+  .dlg-body { padding: 16px 18px; } .f { display: grid; gap: 6px; margin-bottom: 12px; } .f label { color: var(--muted); font-size: 13px; }
+  .f input, .f select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  .checks { display: flex; gap: 6px; flex-wrap: wrap; } .checks label { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  .checks input { margin-right: 4px; }
+  /* viewer */
+  #view { position: fixed; inset: 0; background: #000; z-index: 2147483600; display: none; }
+  #view.on { display: block; }
+  #view .stage { position: absolute; inset: 0 340px 0 0; display: flex; align-items: center; justify-content: center; }
+  #view.full .stage { right: 0; } #view.full .side { display: none; }
+  #view .stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #view .nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,.4); border: 0; color: #fff; font-size: 34px; width: 54px; height: 80px; cursor: pointer; border-radius: 8px; }
+  #view .nav.l { left: 10px; } #view .nav.r { right: 10px; }
+  #view .side { position: absolute; right: 0; top: 0; bottom: 0; width: 340px; background: var(--panel); padding: 16px; overflow-y: auto; border-left: 1px solid var(--line); }
+  #view .side dt { color: var(--muted); font-size: 12px; margin-top: 10px; } #view .side dd { margin: 2px 0 0; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .tag { background: var(--panel2); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+  .tag button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 0 0 4px; }
+  /* slideshow */
+  #ss { position: fixed; inset: 0; background: #000; z-index: 2147483640; display: none; cursor: none; }
+  #ss.on { display: block; } #ss.mouse { cursor: default; }
+  #ss img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1.2s ease; }
+  #ss img.on { opacity: 1; } #ss.kb img.on { animation: kb 9s ease-out forwards; }
+  @keyframes kb { from { transform: scale(1); } to { transform: scale(1.07); } }
+  #ss .cap { position: absolute; left: 24px; bottom: 20px; color: #fff; text-shadow: 0 2px 10px #000; font-size: 16px; }
+  #ss .ctl { position: absolute; right: 18px; bottom: 16px; display: flex; gap: 8px; opacity: 0; transition: opacity .4s; }
+  #ss.mouse .ctl { opacity: 1; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2); padding: 10px 16px; border-radius: 10px; display: none; z-index: 2147483647; }
+  @media (max-width: 720px) {
+    header { padding: 10px 12px; } main { padding: 10px 10px 90px; } .grid { grid-template-columns: repeat(3, 1fr); gap: 2px; }
+    #view .stage { inset: 0 0 46% 0; } #view .side { top: 54%; width: auto; left: 0; border-left: 0; border-top: 1px solid var(--line); }
+    h2.month { top: 98px; font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div id="ml-menu"></div>
+<header>
+  <h1>Library</h1>
+  <nav class="seg" aria-label="Library section"><a href="/library">Everything</a><a href="/library/music">Music</a><a href="/library/videos">Videos</a><a href="/library/photos" class="on" aria-current="page">Photos</a></nav>
+  <nav class="seg" id="tabs" aria-label="Photos view">
+    <button data-v="timeline" type="button">Timeline</button><button data-v="albums" type="button">Albums</button><button data-v="favourites" type="button">♥ Favourites</button>
+    <button data-v="slideshows" type="button">Slideshows</button><button data-v="tags" type="button">Tags</button>
+    <button data-v="folders" type="button">Folders</button><button data-v="hidden" type="button">Hidden</button>
+    <button data-v="notphotos" type="button">Not photos <span class="faint" id="npN"></span></button>
+    <button data-v="dupes" type="button">Duplicates</button><button data-v="upload" type="button">⇪ From your phone</button></nav>
+  <form id="srch" role="search"><input type="search" id="srchQ" placeholder="Search: dog on the beach, snow 2023, Paris…" aria-label="Search photos" autocomplete="off"></form>
+  <span style="flex:1"></span>
+  <button class="btn" id="bSelect" type="button">Select</button>
+  <button class="btn pri" id="bShuffle" type="button">▶ Shuffle slideshow</button>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<div class="selbar"><span id="selN">0 chosen</span>
+  <button class="btn sm" data-bulk="fav" type="button">♥ Favourite</button><button class="btn sm" data-bulk="unfav" type="button">Not favourite</button>
+  <button class="btn sm" data-bulk="tag" type="button">Tag…</button><button class="btn sm" data-bulk="hide" type="button">Hide</button>
+  <button class="btn sm" data-bulk="unhide" type="button">Show again</button>
+  <button class="btn sm" data-bulk="notphoto" type="button">Not photos</button><button class="btn sm" data-bulk="isphoto" type="button">Are photos</button><button class="btn sm" data-bulk="play" type="button">▶ Slideshow of these</button>
+  <button class="btn sm" id="selDone" type="button">Done</button></div>
+
+<div id="view"><div class="stage"><img id="vImg" alt=""><video id="vVid" controls playsinline preload="metadata" style="display:none"></video></div>
+  <button class="nav l" id="vPrev" type="button" aria-label="Previous">‹</button><button class="nav r" id="vNext" type="button" aria-label="Next">›</button>
+  <aside class="side" id="vSide"></aside></div>
+
+<div id="ss"><img id="ssA" alt=""><img id="ssB" alt=""><div class="cap" id="ssCap"></div>
+  <div class="ctl"><button class="btn sm" id="ssPrev" type="button">‹</button><button class="btn sm" id="ssPause" type="button">Pause</button><button class="btn sm" id="ssNext" type="button">›</button>
+  <select class="btn sm" id="ssSpeed"><option value="4">4 s</option><option value="7" selected>7 s</option><option value="12">12 s</option><option value="20">20 s</option></select>
+  <button class="btn sm" id="ssFav" type="button">♥</button><button class="btn sm" id="ssHide" type="button" title="Leave this photo out from now on">Hide</button>
+  <button class="btn sm" id="ssClose" type="button">Close</button></div></div>
+
+<dialog id="showDlg"><div class="dlg-head"><h2 id="sdTitle">Slideshow</h2><button class="btn sm" id="sdClose" type="button">Close</button></div><div class="dlg-body" id="sdBody"></div></dialog>
+<dialog id="pickDlg"><div class="dlg-head"><h2>Choose a photo folder</h2><button class="btn sm" id="pkClose" type="button">Close</button></div>
+  <div class="dlg-body">
+    <div class="f"><label for="pkPath">Folder (type or paste a path, e.g. E:\\Photos, or open folders below)</label>
+      <div style="display:flex; gap:8px"><input id="pkPath" style="flex:1" placeholder="E:\\Photos"><button class="btn sm" id="pkGo" type="button">Open</button></div></div>
+    <p class="small muted" id="pkHere"></p>
+    <div id="pkList" style="max-height:46vh; overflow:auto; border:1px solid var(--line); border-radius:10px"></div>
+    <div style="display:flex; gap:8px; margin-top:12px"><button class="btn pri" id="pkUse" type="button">Use this folder</button><button class="btn" id="pkUp" type="button">‹ Up</button></div>
+  </div></dialog>
+<div id="toast"></div>
+
+<script src="/hub/photos-smart.js"></script>
+<script>
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3000); };
+  async function api(u, o = {}) {
+    const r = await fetch(u, { method: o.method || 'GET', headers: o.body ? { 'content-type': 'application/json' } : {}, body: o.body ? JSON.stringify(o.body) : undefined });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j;
+  }
+  const MONTHS = [...Array(12)].map((_, i) => new Date(2000, i, 1).toLocaleString(undefined, { month: 'long' }));
+  const fmtDate = t => new Date(t.replace(' ', 'T')).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const st = { v: 'timeline', year: null, month: null, tag: '', q: '', album: '', like: 0, photos: [], picked: new Set() };
+
+  function go(v, extra = {}, replace) {
+    Object.assign(st, { v, year: null, month: null, tag: '', q: '', album: '', like: 0 }, extra);
+    const p = new URLSearchParams(); if (v !== 'timeline') p.set('v', v); if (st.year) p.set('year', st.year); if (st.month) p.set('month', st.month); if (st.tag) p.set('tag', st.tag);
+    if (st.q) p.set('q', st.q); if (st.album) p.set('album', st.album); if (st.like) p.set('like', st.like);
+    history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + (p.toString() ? '?' + p : ''));
+    draw();
+  }
+  window.addEventListener('popstate', () => { readUrl(); draw(); });
+  function readUrl() { const q = new URLSearchParams(location.search); st.v = q.get('v') || 'timeline'; st.year = +q.get('year') || null; st.month = +q.get('month') || null; st.tag = q.get('tag') || ''; st.q = q.get('q') || ''; st.album = q.get('album') || ''; st.like = +q.get('like') || 0; }
+  $$('#tabs [data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
+
+  async function draw() {
+    $$('#tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === st.v));
+    const m = $('#main');
+    try {
+      if (['timeline', 'favourites', 'hidden'].includes(st.v)) await drawTimeline(m);
+      else if (st.v === 'slideshows') await drawShows(m);
+      else if (st.v === 'tags') await drawTags(m);
+      else if (st.v === 'folders') await drawFolders(m);
+      else if (st.v === 'notphotos') await drawNotPhotos(m);
+      else if (st.v === 'upload') await drawUpload(m);
+      else if (['search', 'albums', 'album', 'dupes'].includes(st.v)) await drawSmart(m);   // photos-smart.js
+    } catch (e) { m.innerHTML = `<p class="muted">Couldn't load photos: ${esc(e.message)}</p>`; }
+  }
+
+  // ---------------------------------------------------------------- timeline
+  async function drawTimeline(m) {
+    const [ys, s] = await Promise.all([api('/api/photos/years'), api('/api/photos/status')]);
+    $('#npN').textContent = s.not_photos ? s.not_photos : '';
+    if (!s.n) {
+      m.innerHTML = `<p class="muted">No photos yet. ${s.scan.running ? `Looking through your drives… ${s.scan.seen} found so far.` : 'Photos on your library drives appear here by themselves.'}</p>
+        <button class="btn" id="bScan" type="button">Look for photos now</button>`;
+      $('#bScan').onclick = async () => { await api('/api/photos/scan', { method: 'POST' }); toast('Looking for photos…'); setTimeout(draw, 3000); };
+      if (s.scan.running) setTimeout(draw, 3000);
+      return;
+    }
+    const q = new URLSearchParams(); if (st.year) q.set('year', st.year); if (st.month) q.set('month', st.month); if (st.tag) q.set('tag', st.tag);
+    if (st.v === 'favourites') q.set('favourites', 'true'); if (st.v === 'hidden') q.set('hidden', 'true');
+    if (!st.year && !st.month && st.v === 'timeline') q.set('limit', '1500');
+    const d = await api('/api/photos/timeline?' + q);
+    st.photos = d.events.flatMap(e => e.photos);
+    const yr = st.v === 'timeline' ? `<div class="years"><button class="pill ${!st.year ? 'on' : ''}" data-year="" type="button">All</button>${ys.years.map(y => `<button class="pill ${st.year === y.year ? 'on' : ''}" data-year="${y.year}" type="button">${y.year} <span class="faint">${y.count}</span></button>`).join('')}</div>
+      ${st.year ? `<div class="years">${(ys.years.find(y => y.year === st.year) || { months: [] }).months.slice().reverse().map(x => `<button class="pill ${st.month === x.month ? 'on' : ''}" data-month="${x.month}" type="button">${MONTHS[x.month - 1]} <span class="faint">${x.count}</span></button>`).join('')}</div>` : ''}` : '';
+    const head = st.v === 'favourites' ? '<p class="muted">Your favourites. Press ♥ on any photo to add it.</p>' : st.v === 'hidden' ? '<p class="muted">Hidden photos are left out of the timeline and slideshows. Choose some and press Show again to bring them back.</p>' : '';
+    const tagHead = st.tag ? `<p>Tagged <b>${esc(st.tag)}</b> <button class="btn sm" id="clrTag" type="button">Clear</button></p>` : '';
+    let lastMonth = '', html = '';
+    d.events.forEach((e, ei) => {
+      if (e.month !== lastMonth) { html += `<h2 class="month">${esc(e.month)}</h2>`; lastMonth = e.month; }
+      html += `<section class="event"><h3>${esc(e.title)} <span class="faint small">${e.photos.length} photo${e.photos.length === 1 ? '' : 's'}</span>
+        <button class="btn sm act" data-evplay="${ei}" type="button">▶ Slideshow</button></h3><div class="grid">${e.photos.map(p => phHtml(p)).join('')}</div></section>`;
+    });
+    m.innerHTML = yr + head + tagHead + (html || '<p class="muted">Nothing here.</p>') + (d.total > st.photos.length ? `<p class="faint">Showing the newest ${st.photos.length} of ${d.total}. Pick a year to see the rest.</p>` : '');
+    $$('[data-year]').forEach(b => b.onclick = () => go('timeline', { year: +b.dataset.year || null }));
+    $$('[data-month]').forEach(b => b.onclick = () => go('timeline', { year: st.year, month: st.month === +b.dataset.month ? null : +b.dataset.month }));
+    if ($('#clrTag')) $('#clrTag').onclick = () => go('timeline');
+    $$('[data-evplay]').forEach(b => b.onclick = () => slideshow(d.events[+b.dataset.evplay].photos.slice(), false));
+    bindGrid();
+  }
+  const phHtml = p => `<button class="ph ${st.picked.has(p.id) ? 'picked' : ''} ${p.hidden ? 'hid' : ''}" data-id="${p.id}" type="button" title="${esc(fmtDate(p.taken_at))}">
+    <img src="${p.thumb_url}" alt="" loading="lazy" onerror="thumbRetry(this)">${p.kind === 'video' ? `<span class="vid">▶ ${p.duration > 0 ? dur(p.duration) : ''}</span>` : ''}${p.favourite ? '<span class="fav">♥</span>' : ''}<span class="sel"></span></button>`;
+  // a video's picture is made in the background: ask again for a while
+  window.thumbRetry = img => { const n = +(img.dataset.retry || 0); if (n > 80) return; img.dataset.retry = n + 1;
+    setTimeout(() => { const u = img.src.replace(/[?&]r=\d+/, ''); img.src = u + (u.includes('?') ? '&' : '?') + 'r=' + (n + 1); }, Math.min(2500 + n * 500, 10000)); };
+  function dur(x) { if (!x) return ''; x = Math.round(x); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; }
+  function bindGrid() {
+    $$('.ph[data-id]').forEach(b => b.onclick = () => {
+      const id = +b.dataset.id;
+      if (document.body.classList.contains('selecting')) { st.picked.has(id) ? st.picked.delete(id) : st.picked.add(id); b.classList.toggle('picked'); $('#selN').textContent = st.picked.size + ' chosen'; return; }
+      openView(st.photos.findIndex(p => p.id === id));
+    });
+  }
+
+  // ---------------------------------------------------------------- selecting
+  $('#bSelect').onclick = () => { document.body.classList.toggle('selecting'); st.picked.clear(); $('#selN').textContent = '0 chosen'; $$('.ph.picked').forEach(x => x.classList.remove('picked')); };
+  $('#selDone').onclick = () => $('#bSelect').click();
+  $$('[data-bulk]').forEach(b => b.onclick = async () => {
+    const ids = [...st.picked]; if (!ids.length) return toast('Choose some photos first');
+    const k = b.dataset.bulk;
+    if (k === 'play') return slideshow(st.photos.filter(p => st.picked.has(p.id)), false);
+    const body = { ids };
+    if (k === 'fav') body.favourite = true; if (k === 'unfav') body.favourite = false;
+    if (k === 'hide') body.hidden = true; if (k === 'unhide') body.hidden = false;
+    if (k === 'notphoto') body.is_photo = false; if (k === 'isphoto') body.is_photo = true;
+    if (k === 'tag') { const t = prompt('Tag these ' + ids.length + ' photos with (a person, place or anything; commas for several):'); if (!t) return; body.add_tags = t.split(',').map(x => x.trim()).filter(Boolean); }
+    await api('/api/photos/edit', { method: 'POST', body }); toast('Done'); st.picked.clear(); document.body.classList.remove('selecting'); draw();
+  });
+
+  // ---------------------------------------------------------------- viewer
+  let vi = -1;
+  function openView(i) { vi = i; $('#view').classList.add('on'); drawView(); }
+  // Pixel videos are often HEVC and 10-bit HDR. Play the file itself when this browser can show it;
+  // otherwise (or if it only gives sound, or fails) play a converted copy made on the fly.
+  // Phone videos: a smooth 1080p copy plays by default (made once, in the background); "Original quality" plays
+  // the file itself. Until the copy is ready: the original if this browser can decode it, else a live conversion.
+  const NOTES = { smooth: 'Smooth copy (1080p)', direct: 'Original file', convert: 'Converted while it plays, so any browser can show it',
+                  making: 'Making a smooth copy… it switches over by itself' };
+  function vidNote(v) {
+    const n = $('#vNote'); if (!n) return;
+    n.innerHTML = esc(NOTES[v.dataset.mode] || '') + (v.dataset.making ? ' · ' + esc(NOTES.making) : '') +
+      (v.dataset.mode === 'smooth' ? ' <button class="btn sm" id="vOrig" type="button">Original quality</button>'
+        : v.dataset.smooth ? ' <button class="btn sm" id="vSmooth" type="button">Smooth playback</button>' : '');
+    $('#vOrig') && ($('#vOrig').onclick = () => setMode(v, 'direct', true));
+    $('#vSmooth') && ($('#vSmooth').onclick = () => setMode(v, 'smooth', true));
+  }
+  function setMode(v, mode, keepTime) {
+    const p = v._p; if (!p) return;
+    const MP = window.MediaLabPlay;
+    const t = keepTime ? (v.dataset.mode === 'convert' ? (+v.dataset.base || 0) : 0) + v.currentTime : 0;
+    v.dataset.mode = mode; v.dataset.base = mode === 'convert' ? t : 0;
+    const conv = tt => `/api/photos/play/${p.id}?audio_ok=${encodeURIComponent(MP ? MP.audioOk : '')}${tt > 0 ? '&t=' + tt.toFixed(1) : ''}`;
+    v.src = mode === 'smooth' ? v.dataset.smooth : mode === 'convert' ? conv(t) : p.url;
+    if (mode !== 'convert' && t > 0) v.addEventListener('loadedmetadata', () => { try { v.currentTime = t; } catch (e) {} }, { once: true });
+    v.play().catch(() => {});
+    vidNote(v);
+  }
+  function playVid(v, p) {
+    const MP = window.MediaLabPlay;
+    v._p = p; v.dataset.making = ''; v.dataset.smooth = p.smooth_url || ''; clearTimeout(v._poll);
+    const known = p.vcodec && p.vcodec !== '?';
+    const decodable = !known || (MP ? MP.canV(p.vcodec) : true);
+    v.onerror = () => { if (v.dataset.mode === 'direct' && v._p === p) setMode(v, 'convert', true); };
+    v.onloadedmetadata = () => { if (v.dataset.mode === 'direct' && v.videoWidth === 0 && v._p === p) setMode(v, 'convert', true); };
+    // a live conversion can't jump about by itself: start it again from the chosen moment
+    v.onseeking = () => { if (v.dataset.mode === 'convert' && !v.dataset.jump) { const t = (+v.dataset.base || 0) + v.currentTime; v.dataset.jump = 1;
+      const conv = `/api/photos/play/${p.id}?audio_ok=${encodeURIComponent(MP ? MP.audioOk : '')}&t=${t.toFixed(1)}`; v.dataset.base = t; v.src = conv;
+      v.play().catch(() => {}).finally(() => { v.dataset.jump = ''; }); } };
+    if (p.smooth_url) return setMode(v, 'smooth');
+    setMode(v, decodable ? 'direct' : 'convert');
+    if (p.needs_smooth) {
+      v.dataset.making = '1'; vidNote(v);
+      const ask = async () => {
+        if (v._p !== p) return;
+        const r = await api('/api/photos/smooth/' + p.id, { method: 'POST' }).catch(() => ({ ready: false }));
+        if (v._p !== p) return;
+        if (r.ready) { p.smooth_url = r.url; v.dataset.smooth = r.url; v.dataset.making = '';
+          setMode(v, 'smooth', true); }
+        else v._poll = setTimeout(ask, 3000);
+      };
+      ask();
+    }
+  }
+  function closeView() { $('#view').classList.remove('on'); vi = -1; const v = $('#vVid'); clearTimeout(v._poll); v._p = null; v.dataset.id = ''; v.pause(); v.removeAttribute('src'); v.load(); }
+  function drawView() {
+    const p = st.photos[vi]; if (!p) return closeView();
+    const v = $('#vVid'), isVid = p.kind === 'video';
+    v.style.display = isVid ? '' : 'none'; $('#vImg').style.display = isVid ? 'none' : '';
+    if (isVid) { if (v.dataset.id !== String(p.id)) { v.dataset.id = p.id; v.poster = `/api/photos/thumb/${p.id}?size=1600`; playVid(v, p); } }
+    else { clearTimeout(v._poll); v._p = null; v.pause(); v.dataset.id = ''; v.removeAttribute('src'); $('#vImg').src = `/api/photos/thumb/${p.id}?size=1600`; }
+    const src = { exif: 'from the camera', name: 'from the file name', file: 'from the file date (a guess)', you: 'set by you' }[p.date_source] || '';
+    $('#vSide').innerHTML = `<div style="display:flex; gap:6px; flex-wrap:wrap">
+        <button class="btn sm ${p.favourite ? 'on' : ''}" id="vFav" type="button">${p.favourite ? '♥ Favourite' : '♡ Favourite'}</button>
+        <button class="btn sm" id="vHide" type="button">${p.hidden ? 'Show again' : 'Hide'}</button>
+        <button class="btn sm" id="vNot" type="button">${(p.override ?? p.is_photo ?? 1) ? 'Not a photo' : 'It is a photo'}</button>
+        <button class="btn sm" id="vLike" type="button">More like this</button>
+        <button class="btn sm" id="vFull" type="button">Full screen</button><button class="btn sm" id="vClose" type="button">Close</button></div>
+      <dl id="vSmart"></dl><dl><dt>Taken</dt><dd>${esc(fmtDate(p.taken_at))} <span class="faint small">${esc(src)}</span> <button class="btn sm" id="vDate" type="button">Fix</button></dd>
+      ${p.camera ? `<dt>Camera</dt><dd>${esc(p.camera)}</dd>` : ''}
+      ${p.width ? `<dt>Size</dt><dd>${p.width} × ${p.height}${p.kind === 'video' && p.duration > 0 ? ' · ' + dur(p.duration) : ''}${p.hdr ? ' · HDR' : ''}${p.vcodec && p.vcodec !== '?' ? ' · ' + esc(p.vcodec.toUpperCase()) : ''}</dd>` : ''}
+      ${p.kind === 'video' ? '<dd class="small faint" id="vNote"></dd>' : ''}
+      ${p.map_url ? `<dt>Where</dt><dd><a href="${esc(p.map_url)}" target="_blank" rel="noopener">See on a map ↗</a> <span class="faint small">${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</span></dd>` : ''}
+      ${p.why ? `<dt>Why it's ${(p.override ?? p.is_photo ?? 1) ? '' : 'not '}counted as a photo</dt><dd class="small faint">${esc(p.why)}${p.override != null ? ' · <b>your choice</b>' : ''}</dd>` : ''}
+      <dt>Folder</dt><dd class="small">${esc(p.folder)} <button class="btn sm" id="vFolder" type="button">Photos from here</button></dd>
+      <dt>Tags</dt><dd><div class="tags">${p.tags.map(t => `<span class="tag"><a href="#" data-gotag="${esc(t)}">${esc(t)}</a><button data-untag="${esc(t)}" type="button" aria-label="Remove">×</button></span>`).join('')}</div>
+        <form id="vTagF" style="display:flex; gap:6px; margin-top:8px"><input id="vTag" class="btn sm" style="flex:1; text-align:left" placeholder="Add a tag: a name, place…" list="tagList"><button class="btn sm" type="submit">Add</button></form></dd></dl>
+      <p class="faint small">${vi + 1} of ${st.photos.length} · ← → to move, Esc to close</p>`;
+    if (p.kind === 'video') vidNote($('#vVid'));
+    const upd = async (body) => { await api('/api/photos/edit', { method: 'POST', body: { ids: [p.id], ...body } }); Object.assign(p, await api('/api/photos/photo/' + p.id)); drawView(); };
+    $('#vFav').onclick = () => upd({ favourite: !p.favourite });
+    $('#vHide').onclick = () => upd({ hidden: !p.hidden });
+    $('#vNot').onclick = async () => { await upd({ is_photo: !(p.override ?? p.is_photo ?? 1) }); toast((p.override ?? p.is_photo) ? 'Counted as a photo' : 'Moved to Not photos'); };
+    $('#vClose').onclick = closeView;
+    $('#vLike').onclick = () => { closeView(); go('search', { like: p.id }); };
+    smartAbout(p);
+    $('#vFull').onclick = () => $('#view').classList.toggle('full');
+    $('#vFolder').onclick = () => { closeView(); slideshowRules({ folders_in: [p.folder] }, false, p.folder); };
+    $('#vDate').onclick = () => { const v = prompt('When was this taken? (YYYY-MM-DD HH:MM)', p.taken_at.slice(0, 16)); if (v) upd({ taken_at: v.replace(' ', 'T') }); };
+    $('#vTagF').onsubmit = e => { e.preventDefault(); const t = $('#vTag').value.trim(); if (t) upd({ add_tags: [t] }); };
+    $$('[data-untag]').forEach(b => b.onclick = () => upd({ remove_tags: [b.dataset.untag] }));
+    $$('[data-gotag]').forEach(a => a.onclick = e => { e.preventDefault(); closeView(); go('timeline', { tag: a.dataset.gotag }); });
+  }
+  $('#vPrev').onclick = () => { vi = Math.max(0, vi - 1); drawView(); };
+  $('#vNext').onclick = () => { vi = Math.min(st.photos.length - 1, vi + 1); drawView(); };
+
+  // ---------------------------------------------------------------- slideshow
+  const ss = { list: [], i: 0, t: null, paused: false, cur: 'A' };
+  async function slideshowRules(rules, shuffle = true, name = '') {
+    const d = await api('/api/photos/slideshow?shuffle=' + shuffle, { method: 'POST', body: rules });
+    if (!d.photos.length) return toast('No photos match' + (name ? ' “' + name + '”' : ''));
+    slideshow(d.photos, false);
+  }
+  function slideshow(list, shuffle) {
+    list = list.filter(p => p.kind !== 'video');   // slideshows are photos; videos play from the timeline
+    if (!list.length) return toast('No photos to show');
+    if (shuffle) list.sort(() => Math.random() - 0.5);
+    Object.assign(ss, { list, i: 0, paused: false });
+    $('#ss').classList.add('on', 'kb'); $('#ssPause').textContent = 'Pause';
+    try { $('#ss').requestFullscreen && $('#ss').requestFullscreen(); } catch (e) {}
+    ssShow();
+  }
+  function ssShow() {
+    clearTimeout(ss.t);
+    const p = ss.list[ss.i]; if (!p) return;
+    const nxt = ss.cur === 'A' ? 'B' : 'A', img = $('#ss' + nxt), old = $('#ss' + ss.cur);
+    img.onload = () => { img.classList.remove('on'); void img.offsetWidth; img.classList.add('on'); old.classList.remove('on'); ss.cur = nxt; };
+    img.src = `/api/photos/thumb/${p.id}?size=1600`;
+    $('#ssCap').textContent = [new Date(p.taken_at.replace(' ', 'T')).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }),
+      p.folder && p.folder !== '.' ? p.folder.split('/').pop() : '', p.tags.join(', ')].filter(Boolean).join('  ·  ');
+    $('#ssFav').textContent = p.favourite ? '♥' : '♡';
+    const pre = ss.list[(ss.i + 1) % ss.list.length]; if (pre) new Image().src = `/api/photos/thumb/${pre.id}?size=1600`;
+    if (!ss.paused) ss.t = setTimeout(() => { ss.i = (ss.i + 1) % ss.list.length; ssShow(); }, +$('#ssSpeed').value * 1000);
+  }
+  function ssClose() { clearTimeout(ss.t); ss.list = []; $('#ss').classList.remove('on'); $('#ssA').src = ''; $('#ssB').src = ''; try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} }
+  $('#ssClose').onclick = ssClose;
+  $('#ssNext').onclick = () => { ss.i = (ss.i + 1) % ss.list.length; ssShow(); };
+  $('#ssPrev').onclick = () => { ss.i = (ss.i - 1 + ss.list.length) % ss.list.length; ssShow(); };
+  $('#ssPause').onclick = () => { ss.paused = !ss.paused; $('#ssPause').textContent = ss.paused ? 'Play' : 'Pause'; ssShow(); };
+  $('#ssSpeed').onchange = () => ssShow();
+  $('#ssFav').onclick = async () => { const p = ss.list[ss.i]; p.favourite = !p.favourite; await api('/api/photos/edit', { method: 'POST', body: { ids: [p.id], favourite: !!p.favourite } }); $('#ssFav').textContent = p.favourite ? '♥' : '♡'; toast(p.favourite ? 'Added to favourites' : 'Removed from favourites'); };
+  $('#ssHide').onclick = async () => { const p = ss.list[ss.i]; await api('/api/photos/edit', { method: 'POST', body: { ids: [p.id], hidden: true } }); ss.list.splice(ss.i, 1); toast('Hidden: it won\'t come up again'); if (!ss.list.length) return ssClose(); ss.i %= ss.list.length; ssShow(); };
+  let mouseT; $('#ss').addEventListener('mousemove', () => { $('#ss').classList.add('mouse'); clearTimeout(mouseT); mouseT = setTimeout(() => $('#ss').classList.remove('mouse'), 2500); });
+  $('#ss').addEventListener('click', e => { if (e.target.tagName === 'IMG') $('#ssNext').click(); });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ss.list.length && $('#ss').classList.contains('on')) { /* stays open in the window */ } });
+  $('#bShuffle').onclick = async () => {
+    if (['search', 'album'].includes(st.v)) return slideshow(st.photos.slice(), true);
+    const rules = st.v === 'favourites' ? { favourites: true } : st.year ? { years: [st.year], months: st.month ? [st.month] : [] } : st.tag ? { tags_any: [st.tag] } : {};
+    slideshowRules(rules, true);
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if ($('#ss').classList.contains('on')) {
+      if (e.key === 'Escape') ssClose(); else if (e.key === 'ArrowRight') $('#ssNext').click(); else if (e.key === 'ArrowLeft') $('#ssPrev').click();
+      else if (e.key === ' ') { e.preventDefault(); $('#ssPause').click(); } else if (e.key === 'f') $('#ssFav').click();
+      return;
+    }
+    if ($('#view').classList.contains('on')) {
+      if (e.key === 'Escape') closeView(); else if (e.key === 'ArrowRight') $('#vNext').click(); else if (e.key === 'ArrowLeft') $('#vPrev').click();
+      else if (e.key === 'f') $('#vFav').click();
+    }
+  });
+
+  // ---------------------------------------------------------------- slideshows (saved, curated)
+  async function drawShows(m) {
+    const d = await api('/api/photos/shows');
+    m.innerHTML = `<p class="muted">Saved slideshows. Each one picks photos by your rules: favourites, years, months, tags, folders, cameras. Hidden photos are always left out. They also appear under Photos on the TV.</p>
+      <p><button class="btn pri" id="newShow" type="button">+ New slideshow</button></p>
+      <div class="cards">${d.shows.map(x => `<div class="card"><div class="pic" style="background-image:url('${esc(x.thumb_url || '')}')"></div>
+        <div class="b"><b>${esc(x.name)}</b><span class="faint small">${x.count} photo${x.count === 1 ? '' : 's'} · ${esc(describe(x.rules))}</span>
+        <div class="row"><button class="btn sm pri" data-play="${x.id}" type="button">▶ Shuffle</button><button class="btn sm" data-order="${x.id}" type="button">In order</button>
+        <button class="btn sm" data-edit="${x.id}" type="button">Edit</button><button class="btn sm" data-del="${x.id}" type="button">Delete</button></div></div></div>`).join('')}</div>`;
+    $('#newShow').onclick = () => editShow(null);
+    $$('[data-play]').forEach(b => b.onclick = async () => { const r = await api(`/api/photos/shows/${b.dataset.play}/play?shuffle=true`); slideshow(r.photos, false); });
+    $$('[data-order]').forEach(b => b.onclick = async () => { const r = await api(`/api/photos/shows/${b.dataset.order}/play?shuffle=false`); slideshow(r.photos, false); });
+    $$('[data-edit]').forEach(b => b.onclick = () => editShow(d.shows.find(x => x.id === +b.dataset.edit)));
+    $$('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Delete this slideshow? The photos stay.')) return; await api('/api/photos/shows/' + b.dataset.del, { method: 'DELETE' }); draw(); });
+  }
+  function describe(r) {
+    const p = [];
+    if (r.favourites) p.push('favourites'); if (r.on_this_day) p.push('this week in past years');
+    if (r.years && r.years.length) p.push(r.years.join(', ')); if (r.months && r.months.length) p.push(r.months.map(x => MONTHS[x - 1]).join(', '));
+    if (r.tags_any && r.tags_any.length) p.push('tagged ' + r.tags_any.join(' or ')); if (r.tags_none && r.tags_none.length) p.push('not ' + r.tags_none.join(', '));
+    if (r.folders_in && r.folders_in.length) p.push(r.folders_in.length + ' folder' + (r.folders_in.length > 1 ? 's' : '')); if (r.folders_out && r.folders_out.length) p.push(r.folders_out.length + ' folder(s) left out');
+    if (r.cameras && r.cameras.length) p.push(r.cameras.join(', ')); if (r.with_place) p.push('with a place'); if (r.date_from || r.date_to) p.push((r.date_from || '…') + ' to ' + (r.date_to || '…'));
+    return p.join(' · ') || 'everything';
+  }
+  async function editShow(x) {
+    const [ys, tg, fo] = await Promise.all([api('/api/photos/years'), api('/api/photos/tags'), api('/api/photos/folders')]);
+    const r = (x && x.rules) || {};
+    const chk = (name, val, label, on) => `<label><input type="checkbox" name="${name}" value="${esc(val)}" ${on ? 'checked' : ''}>${esc(label)}</label>`;
+    $('#sdTitle').textContent = x ? 'Edit slideshow' : 'New slideshow';
+    $('#sdBody').innerHTML = `<form id="sdF">
+      <div class="f"><label for="sdName">Name</label><input id="sdName" required value="${esc(x ? x.name : '')}" placeholder="e.g. Family, Holidays, Christmases"></div>
+      <div class="f"><label>Only</label><div class="checks">${chk('favourites', 1, '♥ Favourites', r.favourites)}${chk('with_place', 1, 'With a place (GPS)', r.with_place)}${chk('on_this_day', 1, 'This week in past years', r.on_this_day)}${chk('big', 1, 'Leave out small pictures', r.min_pixels)}</div></div>
+      <div class="f"><label>Years (none ticked = all)</label><div class="checks">${ys.years.map(y => chk('years', y.year, y.year, (r.years || []).includes(y.year))).join('')}</div></div>
+      <div class="f"><label>Months</label><div class="checks">${MONTHS.map((n, i) => chk('months', i + 1, n.slice(0, 3), (r.months || []).includes(i + 1))).join('')}</div></div>
+      <div class="f"><label>From / to</label><div style="display:flex; gap:8px"><input type="date" id="sdFrom" value="${esc(r.date_from || '')}"><input type="date" id="sdTo" value="${esc(r.date_to || '')}"></div></div>
+      ${tg.tags.length ? `<div class="f"><label>Tagged with any of</label><div class="checks">${tg.tags.map(t => chk('tags_any', t.tag, t.tag + ' (' + t.count + ')', (r.tags_any || []).includes(t.tag))).join('')}</div></div>
+      <div class="f"><label>Leave out photos tagged</label><div class="checks">${tg.tags.map(t => chk('tags_none', t.tag, t.tag, (r.tags_none || []).includes(t.tag))).join('')}</div></div>` : '<p class="faint small">Tag photos (people, places, events) to choose by tag here.</p>'}
+      ${fo.cameras.length > 1 ? `<div class="f"><label>Cameras</label><div class="checks">${fo.cameras.map(c => chk('cameras', c.cam, c.cam + ' (' + c.n + ')', (r.cameras || []).includes(c.cam))).join('')}</div></div>` : ''}
+      <div class="f"><label>Folders: tick to keep only those, or switch to leaving them out</label>
+        <select id="sdFMode"><option value="in">Only the ticked folders</option><option value="out" ${(r.folders_out || []).length ? 'selected' : ''}>Everything except the ticked folders</option></select>
+        <div style="display:flex; gap:6px"><button class="btn sm" id="sdFAll" type="button">Select all</button><button class="btn sm" id="sdFNone" type="button">Clear all</button></div>
+        <div class="checks" style="max-height:180px; overflow:auto">${[...new Set(fo.folders.map(f => f.folder))].map(f => chk('folders', f, (f === '.' ? '(top of the drive)' : f), (r.folders_in || []).concat(r.folders_out || []).includes(f))).join('')}</div></div>
+      <p class="muted" id="sdCount"></p>
+      <div style="display:flex; gap:8px"><button class="btn pri" type="submit">Save</button><button class="btn" id="sdTry" type="button">▶ Try it</button></div></form>`;
+    const rules = () => {
+      const f = $('#sdF'), vals = n => [...f.querySelectorAll(`[name=${n}]:checked`)].map(i => i.value);
+      const folders = vals('folders'), mode = $('#sdFMode').value;
+      return { favourites: !!vals('favourites').length, with_place: !!vals('with_place').length, on_this_day: !!vals('on_this_day').length, min_pixels: vals('big').length ? 1200000 : 0,
+        years: vals('years').map(Number), months: vals('months').map(Number), tags_any: vals('tags_any'), tags_none: vals('tags_none'), cameras: vals('cameras'),
+        folders_in: mode === 'in' ? folders : [], folders_out: mode === 'out' ? folders : [], date_from: $('#sdFrom').value || null, date_to: $('#sdTo').value || null };
+    };
+    const count = async () => { const d = await api('/api/photos/slideshow?limit=1', { method: 'POST', body: rules() }); $('#sdCount').textContent = d.total + ' photo' + (d.total === 1 ? '' : 's') + ' match'; };
+    $('#sdF').onchange = count; count();
+    const setF = on => { $('#sdF').querySelectorAll('[name=folders]').forEach(i => i.checked = on); count(); };
+    $('#sdFAll').onclick = () => setF(true); $('#sdFNone').onclick = () => setF(false);
+    $('#sdTry').onclick = () => slideshowRules(rules(), true);
+    $('#sdF').onsubmit = async e => { e.preventDefault(); const body = { name: $('#sdName').value, rules: rules() };
+      if (x) await api('/api/photos/shows/' + x.id, { method: 'PUT', body }); else await api('/api/photos/shows', { method: 'POST', body });
+      $('#showDlg').close(); toast('Saved'); draw(); };
+    $('#showDlg').showModal();
+  }
+  $('#sdClose').onclick = () => $('#showDlg').close();
+
+  // ---------------------------------------------------------------- not photos: the review
+  async function drawNotPhotos(m) {
+    const d = await api('/api/photos/not-photos/folders');
+    const total = d.folders.reduce((a, f) => a + f.count, 0);
+    m.innerHTML = `<p class="muted">Pictures MediaLab doesn't think are your photos: posters, covers and fan art from downloads, screenshots, tiny images, and pictures sitting next to videos or songs. They're kept out of the timeline and slideshows. Nothing is deleted. If a folder here really is photos, press <b>These are photos</b>.</p>
+      <p class="faint small">${total} picture${total === 1 ? '' : 's'} in ${d.folders.length} folder${d.folders.length === 1 ? '' : 's'}</p>
+      <table><tr><th></th><th>Folder</th><th>Pictures</th><th>Mostly because</th><th></th></tr>${d.folders.map((f, i) => `<tr>
+        <td><img src="${f.thumb_url}" alt="" loading="lazy" style="width:72px; height:54px; object-fit:cover; border-radius:4px"></td>
+        <td>${esc(f.folder === '.' ? '(top of the drive)' : f.folder)}</td><td>${f.count}</td><td class="small faint">${f.reasons.map(esc).join('<br>')}</td>
+        <td style="white-space:nowrap"><button class="btn sm" data-look="${i}" type="button">Look</button> <button class="btn sm pri" data-yes="${i}" type="button">These are photos</button></td></tr>`).join('')}</table>`;
+    $$('[data-look]').forEach(b => b.onclick = async () => {
+      const f = d.folders[+b.dataset.look];
+      const r = await api('/api/photos/timeline?not_photos=true&folder=' + encodeURIComponent(f.folder) + '&limit=400');
+      st.photos = r.events.flatMap(e => e.photos);
+      m.innerHTML = `<p><button class="btn sm" id="npBack" type="button">‹ All folders</button> <b>${esc(f.folder)}</b> <button class="btn sm pri" id="npYes" type="button">These are photos</button>
+        <span class="faint small">Or open one picture and press “It is a photo”.</span></p><div class="grid">${st.photos.map(phHtml).join('')}</div>`;
+      $('#npBack').onclick = () => draw();
+      $('#npYes').onclick = () => yes(f);
+      bindGrid();
+    });
+    $$('[data-yes]').forEach(b => b.onclick = () => yes(d.folders[+b.dataset.yes]));
+    async function yes(f) { await api('/api/photos/folder-verdict', { method: 'POST', body: { source_id: f.source_id, folder: f.folder, is_photo: true } }); toast('Counted as photos'); draw(); }
+  }
+
+  // ---------------------------------------------------------------- tags and folders
+  async function drawTags(m) {
+    const d = await api('/api/photos/tags');
+    m.innerHTML = d.tags.length ? `<p class="muted">Tags you've given photos. Use them for people, places or events, then build slideshows from them.</p><div class="years">${d.tags.map(t => `<button class="pill" data-t="${esc(t.tag)}" type="button">${esc(t.tag)} <span class="faint">${t.count}</span></button>`).join('')}</div>`
+      : '<p class="muted">No tags yet. Open a photo and add a tag, or press Select, choose several photos and press Tag….</p>';
+    $$('[data-t]').forEach(b => b.onclick = () => go('timeline', { tag: b.dataset.t }));
+  }
+  async function drawFolders(m) {
+    const [d, src] = await Promise.all([api('/api/photos/folders' + (st.allFolders ? '?all=true' : '')), api('/api/photos/sources')]);
+    const srcRows = src.sources.map(x => `<tr><td>${esc(x.label)}<div class="faint small">${esc(x.path)}${x.plugged_in ? '' : ' · not plugged in'}</div></td>
+      <td class="small">${x.chosen ? 'Chosen for photos' : 'Library drive'}</td><td>${x.shown}<span class="faint small"> of ${x.n}${x.videos ? ' · ' + x.videos + ' video' + (x.videos === 1 ? '' : 's') : ''}</span></td>
+      <td>${x.chosen ? `<button class="btn sm" data-rmsrc="${x.id}" type="button">Remove</button>` : ''}</td></tr>`).join('');
+    m.innerHTML = `<h3 style="margin:0 0 6px">Where photos come from</h3>
+      <p class="muted">Photos looks in every library drive and folder, plus any folder you add here, on any drive. A folder you add here is used only for Photos, and pictures in it are trusted as yours unless they're clearly artwork.</p>
+      <table><tr><th>Place</th><th></th><th>Photos</th><th></th></tr>${srcRows}</table>
+      <p style="margin:10px 0 22px"><button class="btn pri" id="addSrc" type="button">+ Add a photo folder…</button> <button class="btn" id="rescan" type="button">Look for new photos</button>
+        <span class="small faint" id="scanNote">${src.scan.running ? 'Looking… ' + src.scan.seen + ' pictures so far' : ''}</span></p>
+      <h3 style="margin:0 0 6px">Folders</h3>
+      <p class="muted">Every folder with pictures in it. Untick a folder to leave it out of Photos and every slideshow, for example screenshots, scans or work pictures. Nothing is deleted. Pictures that aren't photos at all are under <a href="?v=notphotos">Not photos</a>.</p>
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap">
+        <button class="btn sm" id="fAll" type="button">Select all</button><button class="btn sm" id="fNone" type="button">Clear all</button>
+        <input id="fFind" placeholder="Filter folders" style="flex:1; min-width:160px"><span class="small faint" id="fCount"></span>
+        ${d.hidden_folders || st.allFolders ? `<button class="btn sm" id="fHidden" type="button">${st.allFolders ? 'Hide left-out folders' : 'Show ' + d.hidden_folders + ' left-out folder' + (d.hidden_folders === 1 ? '' : 's')}</button>` : ''}</div>
+      <table id="fTable"><tr><th>Show</th><th>Folder</th><th>Photos</th><th>Dates</th></tr>${d.folders.map(f => `<tr><td><input type="checkbox" data-src="${f.source_id}" data-folder="${esc(f.folder)}" ${f.excluded ? '' : 'checked'} aria-label="Include"></td>
+        <td>${esc(f.folder === '.' ? '(top level)' : f.folder)} <span class="faint small">${esc(f.label)}</span></td><td>${f.n}</td><td class="small faint">${esc((f.first || '').slice(0, 10))} – ${esc((f.last || '').slice(0, 10))}</td></tr>`).join('')}</table>`;
+    $$('[data-folder]').forEach(c => c.onchange = async () => { await api('/api/photos/folders', { method: 'POST', body: { source_id: +c.dataset.src, folder: c.dataset.folder, excluded: !c.checked } }); toast(c.checked ? 'Back in Photos' : 'Left out of Photos'); });
+    // Select all / Clear all act on the folders the filter shows
+    const visible = () => $$('#fTable [data-folder]').filter(c => c.closest('tr').style.display !== 'none');
+    const filt = () => { const q = $('#fFind').value.trim().toLowerCase(); let n = 0;
+      $$('#fTable [data-folder]').forEach(c => { const show = !q || (c.dataset.folder + ' ' + c.closest('tr').textContent).toLowerCase().includes(q); c.closest('tr').style.display = show ? '' : 'none'; n += show; });
+      $('#fCount').textContent = q ? n + ' shown' : d.folders.length + ' folder' + (d.folders.length === 1 ? '' : 's'); };
+    $('#fFind').oninput = filt; filt();
+    $('#fHidden') && ($('#fHidden').onclick = () => { st.allFolders = !st.allFolders; draw(); });
+    const bulk = async on => { const cs = visible(); if (!cs.length) return;
+      await api('/api/photos/folders/bulk', { method: 'POST', body: { folders: cs.map(c => ({ source_id: +c.dataset.src, folder: c.dataset.folder, excluded: !on })) } });
+      cs.forEach(c => c.checked = on); toast((on ? 'Included ' : 'Left out ') + cs.length + ' folder' + (cs.length === 1 ? '' : 's')); };
+    $('#fAll').onclick = () => bulk(true); $('#fNone').onclick = () => bulk(false);
+    $('#addSrc').onclick = () => pickFolder(async path => {
+      try { const r = await api('/api/photos/sources', { method: 'POST', body: { path } });
+        toast('Added ' + r.label + '. Looking for photos there now…'); draw(); } catch (e) { toast(e.message); } });
+    $('#rescan').onclick = async () => { await api('/api/photos/scan', { method: 'POST' }); toast('Looking for new photos…'); setTimeout(draw, 1500); };
+    $$('[data-rmsrc]').forEach(b => b.onclick = async () => { if (!confirm('Stop looking in this folder? Its photos leave Photos (the files are not touched), along with favourites and tags on them.')) return;
+      await api('/api/photos/sources/' + b.dataset.rmsrc, { method: 'DELETE' }); toast('Removed'); draw(); });
+    if (src.scan.running) { clearTimeout(drawFolders.t); drawFolders.t = setTimeout(() => { if (st.v === 'folders') draw(); }, 4000); }
+  }
+
+  // ---------------------------------------------------------------- sending photos from a phone
+  const up = { queue: [], busy: 0, done: 0, saved: 0, dup: 0, failed: 0, total: 0 };
+  const human = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+  async function drawUpload(m) {
+    const [info, net] = await Promise.all([api('/api/photos/upload'), api('/api/network').catch(() => null)]);
+    const phone = matchMedia('(pointer: coarse)').matches;
+    const url = net && net.urls && net.urls.length ? (net.chosen ? `http://${net.chosen}:${net.port}/` : net.urls[0]) + 'library/photos?v=upload' : '';
+    const lanOff = net && !net.listening_on_lan;
+    m.innerHTML = `<div style="max-width:720px">
+      <p class="muted">Send photos and videos from your phone over your home Wi-Fi. The original files are kept as they are, with their dates and camera details, and each one is saved in a folder for the year and month it was taken. They appear in Photos straight away. A file that was sent before is skipped.</p>
+      ${whereBox(info)}
+      ${!phone && url ? `<div style="display:flex; gap:16px; align-items:center; margin:14px 0; padding:12px; border:1px solid var(--line); border-radius:12px">
+          ${window.MediaLabQR ? `<div style="width:140px; background:#fff; padding:8px; border-radius:8px">${window.MediaLabQR.toSvg(url)}</div>` : ''}
+          <div><b>On your phone</b>, point the camera at this code (on the same Wi-Fi), or open<br><code>${esc(url)}</code>${lanOff ? '<p class="small" style="color:#e9a">Phones can\'t reach MediaLab yet: turn on “Phones and TVs on your home network” in Settings.</p>' : ''}</div></div>` : ''}
+      <label class="btn pri" style="display:inline-block; font-size:17px; padding:14px 22px; cursor:pointer">＋ Choose photos and videos
+        <input type="file" id="upPick" multiple accept="image/*,video/*,.heic,.heif,.dng" style="display:none"></label>
+      <p class="small faint" id="upSum" style="margin:10px 0"></p>
+      <div id="upBar" style="height:8px; background:var(--line); border-radius:4px; overflow:hidden; display:none"><div id="upFill" style="height:100%; width:0; background:var(--accent, #d9a441)"></div></div>
+      <div id="upList" style="margin-top:12px"></div>
+      </div>`;
+    $('#upPick').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+    wireWhere();
+    if (info.move && info.move.running) { clearTimeout(drawUpload.t); drawUpload.t = setTimeout(() => { if (st.v === 'upload' && !up.busy) draw(); }, 4000); }
+    upPaint();
+  }
+  // where phone uploads go: a folder on the external drive, kept on the laptop while it's unplugged
+  function whereBox(info) {
+    const where = info.has_target ? `<b>${esc(info.target)}</b>${info.target_drive ? ` <span class="faint">on ${esc(info.target_drive)}</span>` : ''}\\year\\year-month` : '<b>No drive chosen yet</b>';
+    const state = !info.has_target ? `Until you choose one they're kept on this laptop in ${esc(info.holding)}.`
+      : info.connected ? '<span style="color:#8c8">● The drive is plugged in.</span>'
+      : `<span style="color:#e9a">● The drive isn't plugged in.</span> New photos are kept on this laptop in ${esc(info.holding)}, and move to the drive by themselves when it's plugged in.`;
+    const waiting = info.waiting ? `<p class="small">${info.waiting} file${info.waiting === 1 ? '' : 's'} waiting on the laptop${info.connected ? ' <button class="btn sm" id="upMove" type="button">Move them now</button>' : ''}</p>` : '';
+    const mv = info.move && info.move.running ? `<p class="small">Moving to the drive: ${info.move.done} of ${info.move.total}${info.move.current ? ' · ' + esc(info.move.current) : ''}</p>` : '';
+    const err = info.move && info.move.error ? `<p class="small" style="color:#e9a">Last move stopped: ${esc(info.move.error)}</p>` : '';
+    return `<div style="margin:12px 0 16px; padding:12px; border:1px solid var(--line); border-radius:12px">
+      <div class="small muted">Saved to</div><div style="margin:2px 0 6px">${where}</div>
+      <p class="small muted" style="margin:0 0 6px">${state}${info.automatic && info.has_target ? ' Chosen automatically: the external drive that has your photos.' : ''}</p>${waiting}${mv}${err}
+      <button class="btn sm" id="upWhere" type="button">Change…</button>${info.automatic ? '' : ' <button class="btn sm" id="upAuto" type="button">Choose automatically</button>'}</div>`;
+  }
+  function wireWhere() {
+    $('#upWhere') && ($('#upWhere').onclick = () => pickFolder(async p => { try { const r = await api('/api/photos/upload/folder', { method: 'PUT', body: { folder: p } }); toast('Photos from your phone now go to ' + r.target); draw(); } catch (e) { toast(e.message); } }));
+    $('#upAuto') && ($('#upAuto').onclick = async () => { await api('/api/photos/upload/folder', { method: 'DELETE' }); toast('Choosing the drive automatically'); draw(); });
+    $('#upMove') && ($('#upMove').onclick = async () => { const r = await api('/api/photos/upload/move', { method: 'POST' }); toast(r.moved + ' moved to the drive'); draw(); });
+  }
+  function addFiles(files) {
+    if (!files.length) return;
+    if (up.busy === 0 && !up.queue.length) Object.assign(up, { done: 0, saved: 0, dup: 0, failed: 0, total: 0, sent: 0, bytes: 0, rows: [] });
+    for (const f of files) { const r = { f, state: 'waiting', pct: 0, msg: '' }; up.rows.push(r); up.queue.push(r); up.total++; up.bytes += f.size; }
+    upPaint(); while (up.busy < 2 && up.queue.length) upNext();
+    window.onbeforeunload = () => up.busy ? 'Photos are still being sent.' : undefined;
+  }
+  function upNext() {
+    const r = up.queue.shift(); if (!r) return;
+    up.busy++; r.state = 'sending';
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/photos/upload/file?name=' + encodeURIComponent(r.f.name) + '&modified=' + (r.f.lastModified || ''));
+    x.setRequestHeader('content-type', 'application/octet-stream');
+    x.upload.onprogress = e => { if (e.lengthComputable) { r.pct = e.loaded / e.total; upPaint(); } };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {}
+      if (x.status < 300) { r.state = j.status === 'duplicate' ? 'already here' : 'saved'; r.pct = 1; up[j.status === 'duplicate' ? 'dup' : 'saved']++; }
+      else { r.state = 'failed'; r.msg = j.detail || x.statusText; up.failed++; } fin(); };
+    x.onerror = () => { r.state = 'failed'; r.msg = 'Lost the connection'; up.failed++; fin(); };
+    const fin = () => { up.busy--; up.done++; upPaint(); if (up.queue.length) upNext();
+      else if (!up.busy) { window.onbeforeunload = null; toast(`Done: ${up.saved} saved` + (up.dup ? `, ${up.dup} already here` : '') + (up.failed ? `, ${up.failed} failed` : '')); } };
+    x.send(r.f);
+  }
+  function upPaint() {
+    if (st.v !== 'upload' || !$('#upList') || !up.rows) return;
+    const sentBytes = up.rows.reduce((a, r) => a + r.f.size * (r.state === 'waiting' ? 0 : r.pct), 0);
+    $('#upBar').style.display = up.total ? '' : 'none';
+    $('#upFill').style.width = (up.bytes ? 100 * sentBytes / up.bytes : 0) + '%';
+    $('#upSum').textContent = up.total ? `${up.done} of ${up.total} done (${human(sentBytes)} of ${human(up.bytes)})` + (up.saved ? ` · ${up.saved} saved` : '') + (up.dup ? ` · ${up.dup} already here` : '') + (up.failed ? ` · ${up.failed} failed` : '') : '';
+    const rows = up.rows.filter(r => r.state !== 'saved' && r.state !== 'already here').concat(up.rows.filter(r => r.state === 'saved' || r.state === 'already here').slice(-20).reverse());
+    $('#upList').innerHTML = rows.slice(0, 80).map(r => `<div class="small" style="display:flex; gap:10px; padding:6px 0; border-bottom:1px solid var(--line)">
+      <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(r.f.name)}</span><span class="faint">${human(r.f.size)}</span>
+      <span style="min-width:110px; text-align:right; ${r.state === 'failed' ? 'color:#e9a' : ''}">${r.state === 'sending' ? Math.round(r.pct * 100) + '%' : esc(r.state)}${r.msg ? ': ' + esc(r.msg) : ''}</span></div>`).join('');
+  }
+
+  // ---------------------------------------------------------------- folder picker
+  let pk = { path: null, parent: null, done: null };
+  async function pkOpen(path) {
+    try {
+      const d = await api('/api/photos/browse' + (path ? '?path=' + encodeURIComponent(path) : ''));
+      pk.path = d.path; pk.parent = d.parent; $('#pkPath').value = d.path || '';
+      $('#pkHere').textContent = d.path ? (d.pictures_here ? d.pictures_here + ' picture' + (d.pictures_here === 1 ? '' : 's') + ' directly in this folder' : 'No pictures directly in this folder (there may be some in folders inside it)') : 'Drives and common places. Open one to look inside.';
+      $('#pkList').innerHTML = d.dirs.length ? d.dirs.map((x, i) => `<button type="button" class="pkrow" data-pk="${i}" style="display:flex; width:100%; gap:10px; padding:9px 12px; background:none; border:0; border-bottom:1px solid var(--line); color:inherit; text-align:left; cursor:pointer">
+          <span>${x.drive ? '🖴' : '📁'}</span><span style="flex:1">${esc(x.name)}</span>${x.pictures ? `<span class="small faint">${x.pictures} picture${x.pictures === 1 ? '' : 's'}</span>` : ''}</button>`).join('')
+        : '<p class="faint small" style="padding:10px">No folders inside.</p>';
+      $$('[data-pk]').forEach(b => b.onclick = () => pkOpen(d.dirs[+b.dataset.pk].path));
+      $('#pkUse').disabled = !d.path; $('#pkUp').disabled = !d.path;
+    } catch (e) { toast(e.message); }
+  }
+  function pickFolder(done) { pk.done = done; $('#pickDlg').showModal(); pkOpen(null); }
+  $('#pkGo').onclick = () => pkOpen($('#pkPath').value.trim());
+  $('#pkPath').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pkOpen($('#pkPath').value.trim()); } };
+  $('#pkUp').onclick = () => pkOpen(pk.parent || null);
+  $('#pkUse').onclick = () => { const p = $('#pkPath').value.trim() || pk.path; if (!p) return; $('#pickDlg').close(); pk.done && pk.done(p); };
+  $('#pkClose').onclick = () => $('#pickDlg').close();
+
+  smartInit();
+  readUrl(); draw();
+</script>
+<script src="/app/qr.js"></script>
+<script src="/app/play.js"></script>
+<script src="/app/menu.js"></script>
+</body>
+</html>
