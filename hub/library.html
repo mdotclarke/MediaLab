@@ -175,12 +175,13 @@
     header { flex-wrap: wrap; } header nav { margin-left: 0; }
   }
 </style>
+<link rel="stylesheet" href="/app/theme.css">
 </head>
 <body>
 <div id="ml-menu"></div>
 <header>
   <h1>Library</h1>
-  <nav class="seg" aria-label="Library section" id="libTabs"><a href="/library" data-tab="">Everything</a><a href="/library/music" data-tab="music">Music</a><a href="/library/videos" data-tab="video">Videos</a><a href="/library/photos" data-tab="photos">Photos</a></nav>
+  <nav class="seg" aria-label="Library section" id="libTabs"><a href="/library" data-tab="">Everything</a><a href="/library/music" data-tab="music">Music</a><a href="/library/videos" data-tab="video">Videos</a><a href="/library/photos" data-tab="photos">Photos</a><a href="/library/remote" data-tab="remote">TV remote</a></nav>
   <div class="search">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Search titles, shows, artists, genres…" autocomplete="off" />
@@ -678,5 +679,6 @@
 </script>
 <script src="/app/play.js"></script>
 <script src="/app/menu.js"></script>
+<script src="/app/remote-client.js" data-page="Library"></script>
 </body>
 </html>

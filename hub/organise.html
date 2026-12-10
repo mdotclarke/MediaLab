@@ -43,6 +43,7 @@
   details summary { cursor: pointer; color: var(--muted); }
   #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2); padding: 10px 16px; border-radius: 10px; display: none; }
 </style>
+<link rel="stylesheet" href="/app/theme.css">
 </head>
 <body>
 <div id="ml-menu"></div>
@@ -131,12 +132,12 @@
     $('#allOff').onclick = async () => { await api(`/api/organise/runs/${plan.run_id}/include`, { method: 'POST', body: { kind: tab, include: false } }); list(); };
   }
   async function go() {
-    if (!confirm('Rename and move the ticked files now? You can undo the whole run afterwards.')) return;
+    if (!(await MediaLab.confirm('Rename and move the ticked files now? You can undo the whole run afterwards.', { ok: 'Move the files' }))) return;
     try { await api(`/api/organise/runs/${plan.run_id}/start`, { method: 'POST', body: { confirm: 'move' } }); $('#preview').innerHTML = ''; plan = null; watch(); }
     catch (e) { toast(e.message); }
   }
   async function undo(id) {
-    if (!confirm('Put every file from this run back where it was?')) return;
+    if (!(await MediaLab.confirm('Put every file from this run back where it was?', { ok: 'Undo the run' }))) return;
     try { await api(`/api/organise/runs/${id}/undo`, { method: 'POST', body: { confirm: 'undo' } }); watch(); } catch (e) { toast(e.message); }
   }
   function watch() {

@@ -86,12 +86,13 @@
     h2.month { top: 98px; font-size: 20px; }
   }
 </style>
+<link rel="stylesheet" href="/app/theme.css">
 </head>
 <body>
 <div id="ml-menu"></div>
 <header>
   <h1>Library</h1>
-  <nav class="seg" aria-label="Library section"><a href="/library">Everything</a><a href="/library/music">Music</a><a href="/library/videos">Videos</a><a href="/library/photos" class="on" aria-current="page">Photos</a></nav>
+  <nav class="seg" aria-label="Library section"><a href="/library">Everything</a><a href="/library/music">Music</a><a href="/library/videos">Videos</a><a href="/library/photos" class="on" aria-current="page">Photos</a><a href="/library/remote">TV remote</a></nav>
   <nav class="seg" id="tabs" aria-label="Photos view">
     <button data-v="timeline" type="button">Timeline</button><button data-v="albums" type="button">Albums</button><button data-v="favourites" type="button">♥ Favourites</button>
     <button data-v="slideshows" type="button">Slideshows</button><button data-v="tags" type="button">Tags</button>
@@ -196,7 +197,8 @@
       html += `<section class="event"><h3>${esc(e.title)} <span class="faint small">${e.photos.length} photo${e.photos.length === 1 ? '' : 's'}</span>
         <button class="btn sm act" data-evplay="${ei}" type="button">▶ Slideshow</button></h3><div class="grid">${e.photos.map(p => phHtml(p)).join('')}</div></section>`;
     });
-    m.innerHTML = yr + head + tagHead + (html || '<p class="muted">Nothing here.</p>') + (d.total > st.photos.length ? `<p class="faint">Showing the newest ${st.photos.length} of ${d.total}. Pick a year to see the rest.</p>` : '');
+    const away = (s.offline || []).map(o => `<div class="small" style="margin:8px 0; padding:8px 12px; border-radius:8px; border:1px solid var(--amber); color:var(--ink)">${esc(o.label)} is unplugged: its ${o.photos} photo${o.photos === 1 ? '' : 's'} show as small previews and open full size when it's plugged back in.</div>`).join('');
+    m.innerHTML = away + yr + head + tagHead + (html || '<p class="muted">Nothing here.</p>') + (d.total > st.photos.length ? `<p class="faint">Showing the newest ${st.photos.length} of ${d.total}. Pick a year to see the rest.</p>` : '');
     $$('[data-year]').forEach(b => b.onclick = () => go('timeline', { year: +b.dataset.year || null }));
     $$('[data-month]').forEach(b => b.onclick = () => go('timeline', { year: st.year, month: st.month === +b.dataset.month ? null : +b.dataset.month }));
     if ($('#clrTag')) $('#clrTag').onclick = () => go('timeline');
@@ -228,7 +230,7 @@
     if (k === 'fav') body.favourite = true; if (k === 'unfav') body.favourite = false;
     if (k === 'hide') body.hidden = true; if (k === 'unhide') body.hidden = false;
     if (k === 'notphoto') body.is_photo = false; if (k === 'isphoto') body.is_photo = true;
-    if (k === 'tag') { const t = prompt('Tag these ' + ids.length + ' photos with (a person, place or anything; commas for several):'); if (!t) return; body.add_tags = t.split(',').map(x => x.trim()).filter(Boolean); }
+    if (k === 'tag') { const t = await MediaLab.prompt('Tag these ' + ids.length + ' photos with (a person, place or anything; commas for several):'); if (!t) return; body.add_tags = t.split(',').map(x => x.trim()).filter(Boolean); }
     await api('/api/photos/edit', { method: 'POST', body }); toast('Done'); st.picked.clear(); document.body.classList.remove('selecting'); draw();
   });
 
@@ -320,7 +322,7 @@
     smartAbout(p);
     $('#vFull').onclick = () => $('#view').classList.toggle('full');
     $('#vFolder').onclick = () => { closeView(); slideshowRules({ folders_in: [p.folder] }, false, p.folder); };
-    $('#vDate').onclick = () => { const v = prompt('When was this taken? (YYYY-MM-DD HH:MM)', p.taken_at.slice(0, 16)); if (v) upd({ taken_at: v.replace(' ', 'T') }); };
+    $('#vDate').onclick = async () => { const v = await MediaLab.prompt('When was this taken? (YYYY-MM-DD HH:MM)', p.taken_at.slice(0, 16)); if (v) upd({ taken_at: v.replace(' ', 'T') }); };
     $('#vTagF').onsubmit = e => { e.preventDefault(); const t = $('#vTag').value.trim(); if (t) upd({ add_tags: [t] }); };
     $$('[data-untag]').forEach(b => b.onclick = () => upd({ remove_tags: [b.dataset.untag] }));
     $$('[data-gotag]').forEach(a => a.onclick = e => { e.preventDefault(); closeView(); go('timeline', { tag: a.dataset.gotag }); });
@@ -399,7 +401,7 @@
     $$('[data-play]').forEach(b => b.onclick = async () => { const r = await api(`/api/photos/shows/${b.dataset.play}/play?shuffle=true`); slideshow(r.photos, false); });
     $$('[data-order]').forEach(b => b.onclick = async () => { const r = await api(`/api/photos/shows/${b.dataset.order}/play?shuffle=false`); slideshow(r.photos, false); });
     $$('[data-edit]').forEach(b => b.onclick = () => editShow(d.shows.find(x => x.id === +b.dataset.edit)));
-    $$('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Delete this slideshow? The photos stay.')) return; await api('/api/photos/shows/' + b.dataset.del, { method: 'DELETE' }); draw(); });
+    $$('[data-del]').forEach(b => b.onclick = async () => { if (!(await MediaLab.confirm('Delete this slideshow? The photos stay.', { ok: 'Delete' }))) return; await api('/api/photos/shows/' + b.dataset.del, { method: 'DELETE' }); draw(); });
   }
   function describe(r) {
     const p = [];
@@ -514,7 +516,7 @@
       try { const r = await api('/api/photos/sources', { method: 'POST', body: { path } });
         toast('Added ' + r.label + '. Looking for photos there now…'); draw(); } catch (e) { toast(e.message); } });
     $('#rescan').onclick = async () => { await api('/api/photos/scan', { method: 'POST' }); toast('Looking for new photos…'); setTimeout(draw, 1500); };
-    $$('[data-rmsrc]').forEach(b => b.onclick = async () => { if (!confirm('Stop looking in this folder? Its photos leave Photos (the files are not touched), along with favourites and tags on them.')) return;
+    $$('[data-rmsrc]').forEach(b => b.onclick = async () => { if (!(await MediaLab.confirm('Stop looking in this folder? Its photos leave Photos (the files are not touched), along with favourites and tags on them.'))) return;
       await api('/api/photos/sources/' + b.dataset.rmsrc, { method: 'DELETE' }); toast('Removed'); draw(); });
     if (src.scan.running) { clearTimeout(drawFolders.t); drawFolders.t = setTimeout(() => { if (st.v === 'folders') draw(); }, 4000); }
   }
@@ -523,8 +525,11 @@
   const up = { queue: [], busy: 0, done: 0, saved: 0, dup: 0, failed: 0, total: 0 };
   const human = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
   async function drawUpload(m) {
-    const [info, net] = await Promise.all([api('/api/photos/upload'), api('/api/network').catch(() => null)]);
+    const info = await api('/api/photos/upload');
     const phone = matchMedia('(pointer: coarse)').matches;
+    const net = drawUpload.net;   // asked once, in the background: it takes Windows several seconds to answer
+    if (!phone && !net && !drawUpload.asking) { drawUpload.asking = true;
+      api('/api/network').then(n => { drawUpload.net = n; if (st.v === 'upload' && !up.busy) draw(); }).catch(() => {}); }
     const url = net && net.urls && net.urls.length ? (net.chosen ? `http://${net.chosen}:${net.port}/` : net.urls[0]) + 'library/photos?v=upload' : '';
     const lanOff = net && !net.listening_on_lan;
     m.innerHTML = `<div style="max-width:720px">
@@ -535,14 +540,16 @@
           <div><b>On your phone</b>, point the camera at this code (on the same Wi-Fi), or open<br><code>${esc(url)}</code>${lanOff ? '<p class="small" style="color:#e9a">Phones can\'t reach MediaLab yet: turn on “Phones and TVs on your home network” in Settings.</p>' : ''}</div></div>` : ''}
       <label class="btn pri" style="display:inline-block; font-size:17px; padding:14px 22px; cursor:pointer">＋ Choose photos and videos
         <input type="file" id="upPick" multiple accept="image/*,video/*,.heic,.heif,.dng" style="display:none"></label>
+      <div id="upStatus" style="display:none; margin:12px 0 4px; padding:12px 14px; border-radius:12px"></div>
       <p class="small faint" id="upSum" style="margin:10px 0"></p>
       <div id="upBar" style="height:8px; background:var(--line); border-radius:4px; overflow:hidden; display:none"><div id="upFill" style="height:100%; width:0; background:var(--accent, #d9a441)"></div></div>
       <div id="upList" style="margin-top:12px"></div>
+      ${bkBox()}
       </div>`;
     $('#upPick').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
     wireWhere();
     if (info.move && info.move.running) { clearTimeout(drawUpload.t); drawUpload.t = setTimeout(() => { if (st.v === 'upload' && !up.busy) draw(); }, 4000); }
-    upPaint();
+    upPaint(true); bkPaint();
   }
   // where phone uploads go: a folder on the external drive, kept on the laptop while it's unplugged
   function whereBox(info) {
@@ -563,38 +570,236 @@
     $('#upAuto') && ($('#upAuto').onclick = async () => { await api('/api/photos/upload/folder', { method: 'DELETE' }); toast('Choosing the drive automatically'); draw(); });
     $('#upMove') && ($('#upMove').onclick = async () => { const r = await api('/api/photos/upload/move', { method: 'POST' }); toast(r.moved + ' moved to the drive'); draw(); });
   }
-  function addFiles(files) {
+  function addFiles(files, bkRows) {
     if (!files.length) return;
-    if (up.busy === 0 && !up.queue.length) Object.assign(up, { done: 0, saved: 0, dup: 0, failed: 0, total: 0, sent: 0, bytes: 0, rows: [] });
-    for (const f of files) { const r = { f, state: 'waiting', pct: 0, msg: '' }; up.rows.push(r); up.queue.push(r); up.total++; up.bytes += f.size; }
-    upPaint(); while (up.busy < 2 && up.queue.length) upNext();
-    window.onbeforeunload = () => up.busy ? 'Photos are still being sent.' : undefined;
+    if (up.busy === 0 && !up.queue.length && !up.rows?.some(r => r.state === 'retrying')) Object.assign(up, { done: 0, saved: 0, dup: 0, failed: 0, total: 0, sent: 0, bytes: 0, rows: [] });
+    files.forEach((f, i) => { const r = { f, state: 'waiting', pct: 0, msg: '', tries: 0, bk: bkRows && bkRows[i] }; up.rows.push(r); up.queue.push(r); up.total++; up.bytes += f.size; });
+    upPaint(); upPump();
+    window.onbeforeunload = () => up.busy || up.queue.length ? 'Photos are still being sent.' : undefined;
+  }
+  // Phones drop the connection when the screen turns off or Wi-Fi blinks. Each file is tried again by itself
+  // (the server skips a file it already has, so trying again is always safe), and a send that stops moving is restarted.
+  const UP_TRIES = 5, UP_STALL = 60000;
+  function upPump() { while (up.busy < 2 && up.queue.length && navigator.onLine !== false) upNext(); }
+  function upRetry(r, why) {
+    if (r.tries < UP_TRIES) {
+      r.state = 'retrying'; r.msg = why; r.pct = 0;
+      const wait = [2, 5, 15, 30, 60][r.tries - 1] * 1000;
+      r.timer = setTimeout(() => { r.timer = null; if (r.state === 'retrying') { r.state = 'waiting'; up.queue.unshift(r); upPump(); upPaint(); } }, wait);
+      return false;
+    }
+    r.state = 'failed'; r.msg = why; up.failed++; return true;
   }
   function upNext() {
     const r = up.queue.shift(); if (!r) return;
-    up.busy++; r.state = 'sending';
-    const x = new XMLHttpRequest();
+    up.busy++; r.state = 'sending'; r.tries++; r.pct = 0;
+    const x = new XMLHttpRequest(); let last = Date.now(), over = false;
     x.open('POST', '/api/photos/upload/file?name=' + encodeURIComponent(r.f.name) + '&modified=' + (r.f.lastModified || ''));
     x.setRequestHeader('content-type', 'application/octet-stream');
-    x.upload.onprogress = e => { if (e.lengthComputable) { r.pct = e.loaded / e.total; upPaint(); } };
+    x.upload.onprogress = e => { last = Date.now(); if (e.lengthComputable) { r.pct = e.loaded / e.total; upPaint(); } };
+    const watch = setInterval(() => { if (Date.now() - last > UP_STALL) { clearInterval(watch); x.abort(); } }, 5000);
+    const end = (ok, j, why, again) => {
+      if (over) return; over = true; clearInterval(watch); up.busy--;
+      let final = true;
+      if (ok) { r.state = j.status === 'duplicate' ? 'already here' : 'saved'; r.pct = 1; r.msg = ''; up[j.status === 'duplicate' ? 'dup' : 'saved']++; }
+      else if (again) final = upRetry(r, why);
+      else { r.state = 'failed'; r.msg = why; up.failed++; }
+      if (final) { up.done++; if (r.bk) bkUploaded(r.bk, ok, ok ? j : { detail: why }); }
+      upPaint(); upPump();
+      if (!up.busy && !up.queue.length && !up.rows.some(q => q.state === 'retrying')) { window.onbeforeunload = null; upPaint(true); }
+    };
     x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {}
-      if (x.status < 300) { r.state = j.status === 'duplicate' ? 'already here' : 'saved'; r.pct = 1; up[j.status === 'duplicate' ? 'dup' : 'saved']++; }
-      else { r.state = 'failed'; r.msg = j.detail || x.statusText; up.failed++; } fin(); };
-    x.onerror = () => { r.state = 'failed'; r.msg = 'Lost the connection'; up.failed++; fin(); };
-    const fin = () => { up.busy--; up.done++; upPaint(); if (up.queue.length) upNext();
-      else if (!up.busy) { window.onbeforeunload = null; toast(`Done: ${up.saved} saved` + (up.dup ? `, ${up.dup} already here` : '') + (up.failed ? `, ${up.failed} failed` : '')); } };
+      if (x.status < 300) return end(true, j);
+      const why = j.detail || x.statusText || ('Error ' + x.status);
+      end(false, j, why, x.status >= 500 || x.status === 408 || x.status === 429 || /part-way/.test(why)); };
+    x.onerror = () => end(false, {}, 'Lost the connection', true);
+    x.onabort = () => end(false, {}, 'Stopped moving', true);
     x.send(r.f);
   }
-  function upPaint() {
+  function upRetryFailed() {
+    const rows = up.rows.filter(r => r.state === 'failed'); if (!rows.length) return;
+    rows.forEach(r => { r.state = 'waiting'; r.tries = 0; r.msg = ''; up.failed--; up.done--; up.queue.push(r); });
+    upPaint(); upPump();
+  }
+  // back on the page, or back on Wi-Fi: carry on straight away instead of waiting
+  const upResume = () => { if (!up.rows) return; up.rows.filter(r => r.state === 'retrying').forEach(r => { clearTimeout(r.timer); r.timer = null; r.state = 'waiting'; up.queue.unshift(r); }); upPump(); upPaint(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') upResume(); });
+  window.addEventListener('online', upResume);
+  window.addEventListener('offline', () => upPaint());
+  let upFrame = 0;
+  function upPaint(now) {   // at most once a frame: progress events come many times a second
+    if (!now) { if (!upFrame) upFrame = requestAnimationFrame(() => { upFrame = 0; upPaint(true); }); return; }
     if (st.v !== 'upload' || !$('#upList') || !up.rows) return;
-    const sentBytes = up.rows.reduce((a, r) => a + r.f.size * (r.state === 'waiting' ? 0 : r.pct), 0);
+    const sentBytes = up.rows.reduce((a, r) => a + r.f.size * (['saved', 'already here'].includes(r.state) ? 1 : r.state === 'sending' ? r.pct : 0), 0);
+    const retrying = up.rows.filter(r => r.state === 'retrying').length, active = up.busy || up.queue.length || retrying;
     $('#upBar').style.display = up.total ? '' : 'none';
     $('#upFill').style.width = (up.bytes ? 100 * sentBytes / up.bytes : 0) + '%';
-    $('#upSum').textContent = up.total ? `${up.done} of ${up.total} done (${human(sentBytes)} of ${human(up.bytes)})` + (up.saved ? ` · ${up.saved} saved` : '') + (up.dup ? ` · ${up.dup} already here` : '') + (up.failed ? ` · ${up.failed} failed` : '') : '';
-    const rows = up.rows.filter(r => r.state !== 'saved' && r.state !== 'already here').concat(up.rows.filter(r => r.state === 'saved' || r.state === 'already here').slice(-20).reverse());
+    $('#upSum').textContent = up.total ? `${up.done} of ${up.total} done (${human(sentBytes)} of ${human(up.bytes)})` + (up.saved ? ` · ${up.saved} saved` : '') + (up.dup ? ` · ${up.dup} already here` : '') + (up.failed ? ` · ${up.failed} not sent` : '') : '';
+    const box = $('#upStatus');
+    if (box) {
+      const off = navigator.onLine === false;
+      box.style.display = up.total ? '' : 'none';
+      box.style.background = active ? 'rgba(194,136,70,.16)' : up.failed ? 'rgba(192,120,92,.22)' : 'rgba(111,154,127,.2)';
+      box.innerHTML = active
+        ? `<b>${off ? 'No Wi-Fi. Waiting to carry on…' : `Sending ${Math.min(up.done + 1, up.total)} of ${up.total}…`}</b>
+           <div class="small">Keep this page open and the screen on until it says done. If the connection drops, each photo is tried again by itself.${retrying ? ` ${retrying} waiting to try again.` : ''}</div>`
+        : up.failed
+          ? `<b style="color:#e9a">${up.failed} of ${up.total} couldn't be sent.</b> <div class="small">${up.saved} saved${up.dup ? `, ${up.dup} were already here` : ''}. The reasons are in the list below.</div>
+             <button class="btn pri sm" id="upAgain" type="button" style="margin-top:8px">Try ${up.failed === 1 ? 'it' : 'those ' + up.failed} again</button>`
+          : `<b style="color:#8c8">✓ Done. All ${up.total} are safely on the computer.</b> <div class="small">${up.saved} saved${up.dup ? `, ${up.dup} were already here` : ''}.</div>`;
+      $('#upAgain') && ($('#upAgain').onclick = upRetryFailed);
+    }
+    const order = { failed: 0, retrying: 1, sending: 2, waiting: 3 };
+    const rows = up.rows.filter(r => r.state in order).sort((a, b) => order[a.state] - order[b.state])
+      .concat(up.rows.filter(r => r.state === 'saved' || r.state === 'already here').slice(-20).reverse());
+    const label = r => r.state === 'sending' ? Math.round(r.pct * 100) + '%' + (r.tries > 1 ? ` (try ${r.tries})` : '')
+      : r.state === 'retrying' ? 'trying again soon' : r.state === 'saved' ? '✓ saved' : r.state === 'already here' ? '✓ already here' : r.state === 'failed' ? 'not sent' : r.state;
     $('#upList').innerHTML = rows.slice(0, 80).map(r => `<div class="small" style="display:flex; gap:10px; padding:6px 0; border-bottom:1px solid var(--line)">
-      <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(r.f.name)}</span><span class="faint">${human(r.f.size)}</span>
-      <span style="min-width:110px; text-align:right; ${r.state === 'failed' ? 'color:#e9a' : ''}">${r.state === 'sending' ? Math.round(r.pct * 100) + '%' : esc(r.state)}${r.msg ? ': ' + esc(r.msg) : ''}</span></div>`).join('');
+      <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(r.f.name)}${r.msg ? `<br><span class="faint">${esc(r.msg)}</span>` : ''}</span><span class="faint">${human(r.f.size)}</span>
+      <span style="min-width:110px; text-align:right; ${r.state === 'failed' ? 'color:#e9a' : r.state === 'saved' || r.state === 'already here' ? 'color:#8c8' : ''}">${esc(label(r))}</span></div>`).join('');
+  }
+
+  // SHA-256 in plain JS: phones reach MediaLab over plain http on the home network, where browsers switch off crypto.subtle
+  const sha256hex = (() => {
+    const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+    const W = new Uint32Array(64);
+    return bytes => {
+      const n = bytes.length, total = ((n + 9 + 63) >> 6) << 6, m = new Uint8Array(total);
+      m.set(bytes); m[n] = 0x80;
+      const dv = new DataView(m.buffer); dv.setUint32(total - 8, Math.floor(n / 0x20000000)); dv.setUint32(total - 4, (n << 3) >>> 0);
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a, h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      for (let o = 0; o < total; o += 64) {
+        for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+        for (let i = 16; i < 64; i++) {
+          const a = W[i - 15], b = W[i - 2];
+          const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+          const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+          const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+          const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+          const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+          h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+      }
+      return [h0, h1, h2, h3, h4, h5, h6, h7].map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    };
+  })();
+
+  // ---------------------------------------------------------------- "Is it backed up?": suggested backup for the phone
+  // A web page can't look through the phone's storage by itself, so you pick the photos (or the Camera folder) and the
+  // page checks each one against what MediaLab already has. It reads only the first and last 64 KB of each file to
+  // fingerprint it, so a whole camera roll is checked in a minute or two without sending it. Nothing is deleted.
+  const bk = { rows: [], running: false, done: 0, filter: 'missing', at: null };
+  const BK_EXT = /\.(jpe?g|png|heic|heif|webp|gif|tiff?|bmp|dng|avif|mp4|mov|m4v|3gp|mkv|webm|avi)$/i;
+  const BK_PART = 64 * 1024, BK_SAVE = 'medialab.backupcheck.v1';
+  function bkDate(f) {
+    const m = f.name.match(/(20\d\d|19\d\d)-?(\d\d)-?(\d\d)[ _.-]?(\d\d)?\.?(\d\d)?\.?(\d\d)?/);
+    if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+    return f.lastModified || 0;
+  }
+  async function bkFingerprint(f) {
+    try {
+      if (f.size <= 2 * BK_PART) { const d = sha256hex(new Uint8Array(await f.arrayBuffer())); return { head: d, tail: d }; }
+      const [a, b] = await Promise.all([f.slice(0, BK_PART).arrayBuffer(), f.slice(f.size - BK_PART).arrayBuffer()]);
+      return { head: sha256hex(new Uint8Array(a)), tail: sha256hex(new Uint8Array(b)) };
+    } catch { return {}; }   // couldn't read it: the server falls back to name and size, shown as "probably"
+  }
+  async function bkPick(files) {
+    files = files.filter(f => BK_EXT.test(f.name) && f.size > 0);
+    if (!files.length) { toast('No photos or videos in what you picked.'); return; }
+    if (bk.running) { toast('Still checking the last ones…'); return; }
+    bk.rows = files.map(f => ({ f, date: bkDate(f), status: 'checking', path: '', why: '' }));
+    bk.running = true; bk.done = 0; bk.filter = 'missing'; bkPaint();
+    for (let i = 0; i < bk.rows.length; i += 200) {
+      const chunk = bk.rows.slice(i, i + 200);
+      for (let j = 0; j < chunk.length; j += 4)   // a few at a time, so a big pick doesn't fill the phone's memory
+        await Promise.all(chunk.slice(j, j + 4).map(async r => { Object.assign(r, await bkFingerprint(r.f)); }));
+      try {
+        const res = await api('/api/photos/upload/check', { method: 'POST', body: { files: chunk.map(r => ({ name: r.f.name, size: r.f.size, modified: r.f.lastModified || null, head: r.head || null, tail: r.tail || null })) } });
+        res.files.forEach((x, k) => Object.assign(chunk[k], { status: x.status, path: x.path || '', why: x.why || '' }));
+      } catch (e) { chunk.forEach(r => { r.status = 'error'; r.why = e.message; }); }
+      bk.done = Math.min(bk.rows.length, i + 200); bkPaint();
+    }
+    bk.running = false; bk.at = Date.now(); bkSave(); bkPaint();
+  }
+  function bkBackUpMissing() {
+    const rows = bk.rows.filter(r => r.status === 'missing' || r.status === 'failed');
+    if (!rows.length) return;
+    rows.forEach(r => { r.status = 'sending'; });
+    addFiles(rows.map(r => r.f), rows);
+    bkPaint();
+  }
+  function bkUploaded(row, ok, j) {   // called by the uploader when one of the suggested files is done
+    if (ok) Object.assign(row, { status: 'backed_up', path: j.path || '', why: j.status === 'duplicate' ? 'Already here' : 'Just sent' });
+    else Object.assign(row, { status: 'failed', why: j.detail || 'Not sent' });
+    bkPaint(); if (!bk.rows.some(r => r.status === 'sending')) bkSave();
+  }
+  function bkSave() {
+    try {
+      const safe = bk.rows.filter(r => r.status === 'backed_up').map(r => [r.f.name, r.f.size, r.date]);
+      const count = s => bk.rows.filter(r => r.status === s).length;
+      localStorage.setItem(BK_SAVE, JSON.stringify({ at: bk.at || Date.now(), total: bk.rows.length, safe: safe.slice(0, 30000), missing: count('missing') + count('failed'), unplugged: count('unplugged') }));
+    } catch {}
+  }
+  const bkDay = t => t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  function bkCutoff() {   // "everything up to <date> is backed up": handy for deleting by date in Files or Google Photos
+    const rows = bk.rows.filter(r => r.date).sort((a, b) => a.date - b.date);
+    let last = null;
+    for (const r of rows) { if (r.status !== 'backed_up') return { upTo: last && last.date, first: r.date }; last = r; }
+    return { upTo: last && last.date, all: true };
+  }
+  function bkBox() {
+    return `<div id="bkBox" style="margin:18px 0; padding:14px; border:1px solid var(--line); border-radius:12px"></div>`;
+  }
+  function bkPaint() {
+    const box = $('#bkBox'); if (!box || st.v !== 'upload') return;
+    const n = s => bk.rows.filter(r => r.status === s).length;
+    const safe = n('backed_up'), missing = n('missing') + n('failed'), unplugged = n('unplugged'), likely = n('likely'), sending = n('sending'), errs = n('error');
+    const intro = `<h3 style="margin:0 0 4px; font:600 19px var(--serif)">Is it backed up?</h3>
+      <p class="small muted" style="margin:0 0 10px">Pick the photos and videos on your phone, or its Camera folder (on a Pixel: DCIM → Camera). MediaLab checks each one against everything it already has, on every drive, and suggests what still needs backing up. Only a small part of each file is read, so nothing is sent until you say so.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <label class="btn pri" style="cursor:pointer">Check photos and videos<input type="file" id="bkPick" multiple accept="image/*,video/*,.heic,.heif,.dng" style="display:none"></label>
+        <label class="btn" style="cursor:pointer">Check a whole folder<input type="file" id="bkDir" webkitdirectory multiple style="display:none"></label></div>`;
+    if (!bk.rows.length) {
+      let last = null; try { last = JSON.parse(localStorage.getItem(BK_SAVE) || 'null'); } catch {}
+      box.innerHTML = intro + (last ? `<p class="small" style="margin:12px 0 0">Last check on this phone, ${bkDay(last.at)}: <span style="color:#8c8">✓ ${last.safe.length} backed up</span>${last.missing ? ` · <span style="color:#e9a">${last.missing} not backed up</span>` : ''}${last.unplugged ? ` · ${last.unplugged} on an unplugged drive` : ''}.
+          <button class="btn sm" id="bkLast" type="button">Show what's backed up</button></p><div id="bkLastList"></div>` : '');
+    } else {
+      const cut = bk.running ? null : bkCutoff();
+      const list = bk.rows.filter(r => bk.filter === 'safe' ? r.status === 'backed_up' : bk.filter === 'missing' ? !['backed_up', 'checking'].includes(r.status) : true)
+        .sort((a, b) => b.date - a.date);
+      const mark = r => ({ backed_up: ['✓', '#8c8', 'Backed up'], missing: ['●', '#e9a', 'Not backed up'], failed: ['●', '#e9a', 'Not sent'], unplugged: ['?', '#dc9', 'Drive unplugged'],
+        likely: ['≈', '#dc9', 'Probably'], sending: ['⇪', 'inherit', 'Sending'], checking: ['…', 'inherit', 'Checking'], error: ['!', '#e9a', "Couldn't check"] })[r.status] || ['', 'inherit', r.status];
+      box.innerHTML = intro + `
+        ${bk.running ? `<p class="small" style="margin:12px 0 4px">Checking ${bk.done} of ${bk.rows.length}…</p>` : ''}
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin:12px 0">
+          <div style="flex:1; min-width:140px; padding:10px; border-radius:10px; background:rgba(111,154,127,.15)"><div style="font-size:24px; color:#8c8">✓ ${safe}</div><div class="small">backed up: safe to remove from the phone</div></div>
+          <div style="flex:1; min-width:140px; padding:10px; border-radius:10px; background:rgba(192,120,92,.15)"><div style="font-size:24px; color:#e9a">${missing + sending}</div><div class="small">not backed up yet${sending ? ` (${sending} sending now)` : ''}</div></div></div>
+        ${unplugged ? `<p class="small" style="margin:0 0 8px">? ${unplugged} are on a drive that isn't plugged in. Plug it in and check again before removing them from the phone.</p>` : ''}
+        ${likely ? `<p class="small" style="margin:0 0 8px">≈ ${likely} have the same name and size as a file here, but the phone wouldn't let the page read them, so they can't be confirmed.</p>` : ''}
+        ${errs ? `<p class="small" style="margin:0 0 8px; color:#e9a">${errs} couldn't be checked (MediaLab didn't answer). Check again in a moment.</p>` : ''}
+        ${!bk.running && missing ? `<button class="btn pri" id="bkSend" type="button" style="font-size:16px; padding:12px 18px">Back up the ${missing} that aren't backed up</button>` : ''}
+        ${cut && cut.all ? `<p class="small" style="color:#8c8">Everything you picked is backed up.</p>` : cut && cut.upTo ? `<p class="small">Everything taken up to <b>${bkDay(cut.upTo)}</b> is backed up. The first one that isn't was taken ${bkDay(cut.first)}.</p>` : ''}
+        ${!bk.running && safe ? `<p class="small faint">MediaLab never deletes anything from your phone (a web page can't). To free up space, delete the ones marked ✓ yourself, in the Files app or Google Photos. In Google Photos, deleting also removes it from Google's backup.</p>` : ''}
+        <div class="seg" style="margin:10px 0 6px">${[['missing', 'Not backed up'], ['safe', 'Backed up'], ['all', 'All']].map(([k, t]) => `<button type="button" data-bkf="${k}" class="${bk.filter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div>${list.slice(0, 200).map(r => { const [ic, col, txt] = mark(r); return `<div class="small" style="display:flex; gap:10px; padding:6px 0; border-bottom:1px solid var(--line)">
+          <span style="color:${col}; width:16px">${ic}</span><span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap" title="${esc(r.path || '')}">${esc(r.f.name)}<br><span class="faint">${bkDay(r.date)} · ${human(r.f.size)}${r.why ? ' · ' + esc(r.why) : ''}</span></span>
+          <span style="color:${col}; min-width:90px; text-align:right">${txt}</span></div>`; }).join('') || '<p class="small faint">Nothing here.</p>'}
+          ${list.length > 200 ? `<p class="small faint">…and ${list.length - 200} more.</p>` : ''}</div>`;
+      $('#bkSend') && ($('#bkSend').onclick = bkBackUpMissing);
+      $$('[data-bkf]').forEach(b => b.onclick = () => { bk.filter = b.dataset.bkf; bkPaint(); });
+    }
+    $('#bkPick').onchange = e => { bkPick([...e.target.files]); e.target.value = ''; };
+    $('#bkDir').onchange = e => { bkPick([...e.target.files]); e.target.value = ''; };
+    $('#bkLast') && ($('#bkLast').onclick = () => { let last = null; try { last = JSON.parse(localStorage.getItem(BK_SAVE) || 'null'); } catch {}
+      if (!last) return;
+      $('#bkLastList').innerHTML = last.safe.sort((a, b) => b[2] - a[2]).slice(0, 500).map(([nm, sz, d]) => `<div class="small" style="display:flex; gap:10px; padding:5px 0; border-bottom:1px solid var(--line)"><span style="color:#8c8">✓</span><span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(nm)}</span><span class="faint">${bkDay(d)}</span></div>`).join('')
+        + (last.safe.length > 500 ? `<p class="small faint">…and ${last.safe.length - 500} more.</p>` : ''); });
   }
 
   // ---------------------------------------------------------------- folder picker

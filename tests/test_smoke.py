@@ -21,9 +21,11 @@ def client(tmp_path_factory):
         yield c
 
 
-PAGES = ["/library", "/library/music", "/library/photos", "/library/organise", "/tv", "/settings", "/app/menu.js"]
+PAGES = ["/library", "/library/music", "/library/photos", "/library/organise", "/library/remote", "/tv", "/settings",
+         "/app/menu.js", "/app/theme.css", "/app/fonts/inter-latin.woff2"]
 APIS = ["/api/health", "/api/hub/sources", "/api/hub/items", "/api/tv/home", "/api/music/albums", "/api/music/playlists",
-        "/api/photos/status", "/api/network", "/api/medialab/status", "/api/backup", "/api/video/settings"]
+        "/api/photos/status", "/api/network", "/api/medialab/status", "/api/backup", "/api/video/settings",
+        "/api/tv/remote/state"]
 
 
 @pytest.mark.parametrize("path", PAGES + APIS)

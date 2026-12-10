@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MediaLab · TV remote</title>
+<style>
+  /* The phone as a remote for the TV (/tv): what's playing, the buttons, the queue, and things to add.
+     Colours and fonts come from /app/theme.css (Hearth); the values here are only fallbacks. */
+  :root { --bg: #16120f; --panel: #211c18; --panel2: #2c2621; --line: rgba(243,237,228,.10); --ink: #f3ede4; --muted: #b8aea2;
+          --faint: #968b80; --accent: #e0a050; --accent-ink: #1a1209; --radius: 14px; --radius-sm: 10px;
+          --serif: Georgia, serif; --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); }
+  button, input { font: inherit; color: inherit; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font: 600 24px var(--serif); margin: 4px 0 12px; display: flex; align-items: center; gap: 10px; }
+  .seg { display: inline-flex; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin: 0 0 14px; }
+  .seg a { padding: 6px 14px; border-radius: 999px; text-decoration: none; color: var(--muted); white-space: nowrap; }
+  .seg a.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  h1 select { margin-left: auto; font: 14px var(--sans); background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  h2 { font: 600 18px var(--serif); margin: 22px 0 8px; display: flex; align-items: baseline; gap: 8px; }
+  h2 small { font: 13px var(--sans); color: var(--muted); }
+  .muted { color: var(--muted); }
+
+  .now { background: var(--panel); border-radius: var(--radius); padding: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+  .now .top { display: flex; gap: 12px; align-items: center; }
+  .pic { flex: none; width: 112px; height: 63px; border-radius: var(--radius-sm); background: var(--panel2) center/cover no-repeat; }
+  .pic.sq { width: 63px; }
+  .now .pic { width: 128px; height: 72px; } .now .pic.sq { width: 72px; }
+  .now .t { font-weight: 600; font-size: 17px; line-height: 1.25; }
+  .now .s, .row .s { color: var(--muted); font-size: 13px; }
+  .bar { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
+  .bar input { flex: 1; accent-color: var(--accent); }
+  .ctl { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; }
+  .ctl button { flex: 1; min-height: 52px; border: 0; border-radius: 12px; background: var(--panel2); font-size: 18px; cursor: pointer; }
+  .ctl button.pp { flex: 1.4; background: var(--accent); color: var(--accent-ink); font-size: 22px; font-weight: 700; }
+  .ctl button:active { filter: brightness(1.2); }
+  .ctl button:disabled { opacity: .4; }
+  .stop { margin-top: 8px; width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+  .empty { padding: 18px 4px; color: var(--muted); }
+  .empty b { color: var(--ink); }
+
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; background: var(--panel); border: 0; width: 100%; text-align: left; cursor: pointer; }
+  .row .pic { width: 80px; height: 45px; } .row .pic.sq { width: 45px; }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .t { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.cur { box-shadow: 0 0 0 2px var(--accent); }
+  .row.done { opacity: .55; }
+  .row .ib { flex: none; width: 38px; height: 38px; border-radius: 10px; border: 0; background: var(--panel2); cursor: pointer; font-size: 15px; }
+  .more { background: none; border: 0; color: var(--accent); padding: 6px 4px; cursor: pointer; }
+
+  .search input { width: 100%; padding: 12px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 4px; }
+  .chip { flex: none; border: 1px solid var(--line); background: var(--panel); color: var(--muted); padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+  .sheet-bg { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--panel); width: 100%; max-width: 640px; max-height: 82vh; overflow: auto; border-radius: 18px 18px 0 0;
+           padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.5); }
+  .sheet h3 { font: 600 19px var(--serif); margin: 0 0 2px; }
+  .sheet .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 14px 0 6px; }
+  .sheet .acts button { min-height: 48px; border-radius: 12px; border: 0; background: var(--panel2); cursor: pointer; font-weight: 500; }
+  .sheet .acts button.pri { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .sheet .back { background: none; border: 0; color: var(--accent); padding: 0 0 10px; cursor: pointer; }
+  .sheet .list { margin-top: 12px; }
+  .sheet .row { background: var(--panel2); }
+
+  #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; background: var(--panel2);
+           border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; text-align: center; }
+  #toast.on { opacity: 1; } #toast.bad { border-color: #c0785c; }
+</style>
+<link rel="stylesheet" href="/app/theme.css">
+</head>
+<body>
+<div id="ml-menu"></div>
+<main>
+  <nav class="seg" aria-label="Library section"><a href="/library">Everything</a><a href="/library/music">Music</a><a href="/library/videos">Videos</a><a href="/library/photos">Photos</a><a href="/library/remote" class="on" aria-current="page">TV remote</a></nav>
+  <h1>TV remote <select id="tvPick" hidden aria-label="Which TV"></select></h1>
+  <section class="now" id="now"><div class="empty">Looking for the TV…</div></section>
+
+  <h2 id="qHead" hidden>Up next <small id="qCount"></small></h2>
+  <div class="list" id="queue"></div>
+
+  <h2 id="addHead">Play or queue on the TV</h2>
+  <div class="search"><input id="q" type="search" placeholder="Search shows, films, music…" autocomplete="off" enterkeyhint="search"></div>
+  <div class="chips" id="chips">
+    <button class="chip on" data-v="cont" type="button">Continue</button>
+    <button class="chip" data-v="shows" type="button">Shows</button>
+    <button class="chip" data-v="films" type="button">Films</button>
+    <button class="chip" data-v="mixes" type="button">Mixes</button>
+    <button class="chip" data-v="music" type="button">Music</button>
+  </div>
+  <div class="list" id="pick"><div class="empty">Loading…</div></div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app/menu.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmt = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+  const api = (p, o) => window.MediaLab.api(p, o);
+  const picStyle = u => u ? ` style="background-image:url('${esc(u)}')"` : '';
+  const epLabel = it => it.season != null && it.episode != null ? `S${it.season} E${it.episode}` : it.episode != null ? `Episode ${it.episode}` : '';
+  let toastT;
+  function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, 2800); }
+
+  // ------------------------------------------------------------ what the TV is playing
+  let tvs = [], elsewhere = [], tvId = null, st = null, gotAt = 0, dragging = false, lastQ = '';
+  async function poll() {
+    try {
+      const d = await api('/api/tv/remote/state');
+      tvs = d.tvs || []; elsewhere = d.elsewhere || [];
+      if (!tvs.some(t => t.id === tvId)) tvId = tvs[0] ? tvs[0].id : null;
+      const tv = tvs.find(t => t.id === tvId);
+      st = tv ? tv.state : null; gotAt = Date.now() - ((tv && tv.age) || 0) * 1000;
+      drawPick(); drawNow(); drawQueue();
+    } catch (e) { /* MediaLab restarting: try again shortly */ }
+    clearTimeout(pollT); pollT = setTimeout(poll, document.hidden ? 10000 : 1500);
+  }
+  let pollT;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+  function drawPick() {
+    const sel = $('#tvPick');
+    sel.hidden = tvs.length < 2;
+    const html = tvs.map(t => `<option value="${esc(t.id)}"${t.id === tvId ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+    if (sel.innerHTML !== html) sel.innerHTML = html;
+  }
+  $('#tvPick').onchange = e => { tvId = e.target.value; poll(); };
+
+  function position() {
+    if (!st || !st.mode) return 0;
+    const p = st.position + (st.paused ? 0 : (Date.now() - gotAt) / 1000);
+    return st.duration ? Math.min(p, st.duration) : p;
+  }
+  const ago = s => s < 90 ? `${s} seconds` : s < 5400 ? `${Math.round(s / 60)} minutes` : `${Math.round(s / 3600)} hours`;
+  function why(e) {
+    if (!e.page) return 'That screen hasn\'t opened a MediaLab page since MediaLab was last restarted, so it is still showing an older copy that can\'t take commands. '
+      + 'On the TV, reload the page (or close the browser tab and open MediaLab again). It connects as soon as it loads.';
+    if (e.remote_ago == null) return `It opened ${e.page} ${ago(e.page_ago)} ago, but that page hasn't connected to the remote. Reload it on the TV; if this message stays, tell Claude it says "${e.page}".`;
+    return 'To control it from here, reload MediaLab on that screen (or open it again). It connects as soon as it loads.';
+  }
+  function drawNow() {
+    const box = $('#now');
+    const away = elsewhere.length ? elsewhere.map(e => `<div class="top" style="margin-top:10px"><div class="pic"${picStyle(e.pic)}></div><div class="txt">
+        <div class="t">${esc(e.title)}</div><div class="s">Playing on ${esc(e.name)} (${esc(e.ip)}), which isn't connected to the remote</div></div></div>`).join('')
+      + `<div class="s muted" style="margin-top:8px">${esc(why(elsewhere[0]))}</div>` : '';
+    if (!tvs.length) {
+      const k = 'none:' + away;
+      if (box.dataset.k === k) return;
+      box.dataset.k = k;
+      box.innerHTML = elsewhere.length ? `<div class="empty" style="padding-bottom:4px"><b>Something is playing, but not on a connected screen.</b></div>${away}`
+        : `<div class="empty"><b>The TV isn't showing MediaLab.</b><br>On the TV, open MediaLab in its web browser (Settings → Phones and TV has the address), then this page picks it up.</div>`;
+      return;
+    }
+    if (!st || !st.mode) {
+      const photos = st && st.slideshow;
+      const k = (photos ? 'photos' : 'idle') + away;
+      if (box.dataset.k === k) return;
+      box.dataset.k = k;
+      box.innerHTML = photos
+        ? `<div class="top"><div class="txt"><div class="t">Photos on the TV</div><div class="s">A slideshow is showing</div></div></div>
+           <div class="ctl"><button data-a="prev" type="button" aria-label="Previous photo">⏮</button><button class="pp" data-a="pp" type="button">⏯</button><button data-a="next" type="button" aria-label="Next photo">⏭</button></div>
+           <button class="stop" data-a="stop" type="button">Stop the slideshow</button>`
+        : `<div class="empty"><b>Nothing is playing on the TV.</b><br>Pick something below and choose Play now.</div>${away}`;
+      return;
+    }
+    const cur = st.queue[st.index] || {};
+    const tv = tvs.find(t => t.id === tvId) || {}, onPage = tv.kind === 'page';
+    const k = 'play:' + tvId + ':' + st.mode + ':' + st.index + ':' + cur.id + ':' + (cur.title || '');
+    if (box.dataset.k !== k) {
+      box.dataset.k = k;
+      box.innerHTML = `<div class="top"><div class="pic${st.mode === 'audio' ? ' sq' : ''}"${picStyle(cur.pic)}></div>
+          <div class="txt"><div class="t">${esc(cur.title || 'Playing')}</div><div class="s">${esc(cur.sub || '')}</div>
+          <div class="s">${esc(tv.name || '')}${st.queue.length > 1 ? ` · ${st.index + 1} of ${st.queue.length}` : ''}</div></div></div>
+        <div class="bar"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Position"><span id="tDur">0:00</span></div>
+        <div class="ctl">
+          <button data-a="prev" type="button" aria-label="Previous">⏮</button>
+          <button data-a="rw" type="button" aria-label="Back 15 seconds">−15</button>
+          <button class="pp" data-a="pp" type="button" id="ppBtn" aria-label="Play or pause">⏯</button>
+          <button data-a="ff" type="button" aria-label="Forward 15 seconds">+15</button>
+          <button data-a="next" type="button" aria-label="Next">⏭</button>
+        </div>
+        <div class="ctl"><button data-a="change" type="button" style="font-size:15px;min-height:44px">Change what's playing</button>
+          <button data-a="stop" type="button" style="font-size:15px;min-height:44px">Stop</button></div>
+        ${onPage ? `<div class="s muted" style="margin-top:8px">Playing in ${esc(st.page || 'a MediaLab page')}. Adding to the queue switches that screen to MediaLab's TV view, which carries on from here.</div>` : ''}`;
+      const sk = $('#seek');
+      sk.addEventListener('input', () => { dragging = true; $('#tCur').textContent = fmt(+sk.value); });
+      sk.addEventListener('change', () => { send({ action: 'seek', to: +sk.value }); st.position = +sk.value; gotAt = Date.now(); setTimeout(() => { dragging = false; }, 1500); });
+    }
+    tickBar();
+  }
+  function tickBar() {
+    if (!st || !st.mode) return;
+    const sk = $('#seek'); if (!sk) return;
+    const d = Math.round(st.duration || 0), p = position();
+    $('#tDur').textContent = d ? fmt(d) : '–:–';
+    sk.max = String(Math.max(1, d)); sk.disabled = !d;
+    if (!dragging) { sk.value = String(Math.round(p)); $('#tCur').textContent = fmt(p); }
+    const pp = $('#ppBtn'); if (pp) pp.textContent = st.paused ? '▶' : '❚❚';
+  }
+  setInterval(tickBar, 500);
+  $('#now').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'change') {
+      $('#addHead').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast('Pick something and tap Play now. It replaces what is on.');
+      return;
+    }
+    send({ action: b.dataset.a });
+  });
+
+  // ------------------------------------------------------------ the queue on the TV
+  let showDone = false;
+  function drawQueue() {
+    const onPage = (tvs.find(t => t.id === tvId) || {}).kind === 'page';
+    const q = st && st.mode && !onPage ? st.queue : [];
+    const key = JSON.stringify([q, st && st.index, showDone]);
+    if (key === lastQ) return; lastQ = key;
+    const box = $('#queue'), head = $('#qHead');
+    head.hidden = !q.length;
+    if (!q.length) { box.innerHTML = ''; head.hidden = true; return; }
+    const i0 = st.index, ahead = q.length - i0 - 1;
+    $('#qCount').textContent = ahead ? `${ahead} after this` : 'nothing after this';
+    const row = (t, i) => `<div class="row${i === i0 ? ' cur' : i < i0 ? ' done' : ''}">
+        <div class="pic${st.mode === 'audio' ? ' sq' : ''}"${picStyle(t.pic)}></div>
+        <div class="txt"><div class="t">${i === i0 ? '▶ ' : ''}${esc(t.title)}</div><div class="s">${esc(t.sub)}</div></div>
+        ${i !== i0 ? `<button class="ib" data-q="jump" data-i="${i}" type="button" aria-label="Play this now">▶</button>` : ''}
+        ${i > i0 + 1 ? `<button class="ib" data-q="move" data-i="${i}" type="button" aria-label="Play this next">⤒</button>` : ''}
+        <button class="ib" data-q="remove" data-i="${i}" type="button" aria-label="Take out of the queue">✕</button></div>`;
+    let html = '';
+    if (i0 > 0) html += showDone ? q.slice(0, i0).map(row).join('') : `<button class="more" data-q="done" type="button">Show the ${i0} already played</button>`;
+    html += q.slice(i0).map((t, k) => row(t, i0 + k)).join('');
+    box.innerHTML = html;
+  }
+  $('#queue').addEventListener('click', e => {
+    const b = e.target.closest('[data-q]'); if (!b) return;
+    const a = b.dataset.q, i = +b.dataset.i;
+    if (a === 'done') { showDone = true; return drawQueue(); }
+    if (a === 'move') return send({ action: 'move', index: i, to: st.index + 1 }, 'Moved to play next');
+    send({ action: a, index: i }, a === 'remove' ? 'Taken out of the queue' : null);
+  });
+
+  async function send(body, ok) {
+    try {
+      const r = await api('/api/tv/remote/command', { method: 'POST', body: Object.assign({ tv_id: tvId }, body) });
+      if (ok) toast(typeof ok === 'function' ? ok(r) : ok);
+      setTimeout(poll, 350);
+      return r;
+    } catch (e) { toast(e.message, true); setTimeout(poll, 350); return null; }
+  }
+
+  // ------------------------------------------------------------ things to add: play now, play next, add to the queue
+  const said = (where, n) => where === 'now' ? (n > 1 ? `Playing on the TV, ${n} in the queue` : 'Playing on the TV')
+    : where === 'next' ? (n > 1 ? `${n} will play next on the TV` : 'Plays next on the TV') : (n > 1 ? `${n} added to the TV's queue` : 'Added to the TV\'s queue');
+  function sheet(target) {
+    document.querySelectorAll('.sheet-bg').forEach(x => x.remove());
+    const bg = document.createElement('div'); bg.className = 'sheet-bg';
+    const playing = st && st.mode;
+    bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(target.title)}">
+      ${target.parent ? '<button class="back" type="button" data-s="back">‹ Back</button>' : ''}
+      <h3>${esc(target.title)}</h3><div class="muted">${esc(target.sub || '')}</div>
+      <div class="acts">
+        <button class="pri" data-w="now" type="button"${target.now ? '' : ' disabled'}>${esc(target.nowLabel || (playing ? 'Play now instead' : 'Play now'))}</button>
+        <button data-w="next" type="button"${playing && target.now ? '' : ' disabled'}>Play next</button>
+        <button data-w="end" type="button"${playing && target.now ? '' : ' disabled'}>Add to queue</button>
+      </div>
+      ${playing ? '' : '<div class="muted" style="font-size:13px">Nothing is playing, so Play next and Add to queue start once something is on.</div>'}
+      <div class="list" id="sheetList">${target.loading ? '<div class="empty">Loading…</div>' : ''}</div></div>`;
+    document.body.appendChild(bg);
+    bg.addEventListener('click', async e => {
+      if (e.target === bg) return bg.remove();
+      const w = e.target.closest('[data-w]');
+      if (w) {
+        const p = w.dataset.w === 'now' ? target.now : (target.add || target.now);
+        bg.remove();
+        await send(Object.assign({ action: 'queue', where: w.dataset.w }, p), r => said(r.where || w.dataset.w, r.count));
+        return;
+      }
+      if (e.target.closest('[data-s="back"]')) return sheet(target.parent);
+      const c = e.target.closest('[data-c]');
+      if (c && target.children) sheet(Object.assign({ parent: target }, target.children[+c.dataset.c]));
+    });
+    const kidsHtml = kids => kids.map((k, i) => `<button class="row" data-c="${i}" type="button"><div class="pic"${picStyle(k.pic)}></div>
+        <div class="txt"><div class="t">${esc(k.title)}</div><div class="s">${esc(k.sub || '')}</div></div></button>`).join('');
+    if (target.load) target.load().then(kids => {
+      target.children = kids; target.load = null; target.loading = false;
+      bg.querySelectorAll('[data-w]').forEach(b => { b.disabled = b.dataset.w !== 'now' && !playing; });
+      const l = bg.querySelector('#sheetList'); if (l) l.innerHTML = kidsHtml(kids);
+    }).catch(e => { const l = bg.querySelector('#sheetList'); if (l) l.innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
+    else if (target.children) bg.querySelector('#sheetList').innerHTML = kidsHtml(target.children);
+  }
+
+  // a show: the whole show from the next episode, and each episode on its own
+  function showTarget(name, pic) {
+    const t = { title: name, sub: 'Loading…', pic, loading: true, now: null, add: null };
+    t.load = async () => {
+      const d = await api('/api/tv/show?name=' + encodeURIComponent(name));
+      const all = []; d.seasons.forEach(s => all.push(...s.items));
+      const ids = all.map(i => i.id), n = Math.max(0, ids.indexOf(d.next_id));
+      const nx = all[n] || {};
+      t.now = { item_ids: ids, start: n }; t.add = { item_ids: ids.slice(n) };
+      t.sub = `${all.length} episodes · ${d.started ? 'next: ' + (epLabel(nx) || nx.title) : 'from the start'}`;
+      t.nowLabel = d.started && nx.position > 30 ? 'Resume' : 'Play now';
+      const sheetSub = document.querySelector('.sheet .muted'); if (sheetSub) sheetSub.textContent = t.sub;
+      const nb = document.querySelector('.sheet [data-w="now"]'); if (nb) nb.textContent = t.nowLabel;
+      return all.map((e, i) => ({ title: [epLabel(e), e.title].filter(Boolean).join(' · '),
+        sub: (e.watched ? '✓ watched' : e.position > 30 ? `stopped at ${fmt(e.position)}` : '') + (e.duration ? ` ${Math.round(e.duration / 60)} min` : ''),
+        pic: e.thumb_url, now: { item_ids: ids.slice(i) }, add: { item_ids: [e.id] } }));
+    };
+    return t;
+  }
+  function entryTarget(e) {
+    if (e.group === 'show') return showTarget(e.title, e.thumb_url);
+    if (e.group === 'album') return { title: e.title, sub: e.artist, pic: e.thumb_url, now: { album: e.album_id } };
+    return { title: e.title, sub: [e.show, epLabel(e), e.type].filter(Boolean).join(' · '), pic: e.thumb_url, now: { item_ids: [e.id] } };
+  }
+
+  let items = [], view = 'cont', searchT;
+  function drawItems(list, note) {
+    items = list;
+    $('#pick').innerHTML = list.length ? list.map((t, i) => `<button class="row" data-p="${i}" type="button"><div class="pic${t.sq ? ' sq' : ''}"${picStyle(t.pic)}></div>
+      <div class="txt"><div class="t">${esc(t.title)}</div><div class="s">${esc(t.sub || '')}</div></div></button>`).join('')
+      : `<div class="empty">${esc(note || 'Nothing here yet.')}</div>`;
+  }
+  $('#pick').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) sheet(items[+b.dataset.p]); });
+  const fromEntry = e => Object.assign(entryTarget(e), { sq: e.group === 'album' || e.kind === 'audio',
+    sub: e.group === 'show' ? `${e.count} episodes` : e.group === 'album' ? `${e.artist || ''} · album` : [e.show, epLabel(e), e.type].filter(Boolean).join(' · ') });
+
+  async function loadView() {
+    $('#pick').innerHTML = '<div class="empty">Loading…</div>';
+    try {
+      if (view === 'cont') {
+        const d = await api('/api/tv/home');
+        const row = (d.rows || []).find(r => r.title === 'Continue watching') || (d.rows || [])[0];
+        drawItems(row ? row.items.map(fromEntry) : [], 'Nothing part-watched yet.');
+      } else if (view === 'shows' || view === 'films') {
+        const d = await api('/api/tv/section?name=' + (view === 'shows' ? 'shows' : 'type:Film'));
+        const seen = new Set(), out = [];
+        (d.rows || []).forEach(r => r.items.forEach(e => { if (!seen.has(e.id)) { seen.add(e.id); out.push(e); } }));
+        out.sort((a, b) => String(a.title).localeCompare(String(b.title)));
+        drawItems(out.map(fromEntry));
+      } else if (view === 'mixes') {
+        const d = await api('/api/tv/mixes');
+        drawItems((d.mixes || []).map(m => ({ title: m.title, sub: `${m.count} videos, mixed`, pic: (m.pics || [])[0], now: { mix: m.key, label: m.title } })), 'No mixes yet.');
+      } else if (view === 'music') {
+        const [p, a] = await Promise.all([api('/api/music/playlists').catch(() => ({})), api('/api/music/albums?sort=recent&limit=40').catch(() => ({ albums: [] }))]);
+        const pls = [...(p.mine || []), ...(p.made_for_you || [])].map(x => ({ title: x.name, sub: `${x.count} songs · playlist`, pic: (x.covers || [])[0], sq: true, now: { playlist: x.id } }));
+        const albums = (a.albums || []).map(x => ({ title: x.album, sub: `${x.album_artist || ''} · album`, pic: x.cover_url, sq: true, now: { album: x.id } }));
+        drawItems([...pls, ...albums], 'No music yet.');
+      }
+    } catch (e) { $('#pick').innerHTML = `<div class="empty">Couldn't load this: ${esc(e.message)}</div>`; }
+  }
+  async function runSearch() {
+    const q = $('#q').value.trim();
+    if (!q) return loadView();
+    try {
+      const d = await api('/api/hub/items?group=true&limit=40&q=' + encodeURIComponent(q));
+      drawItems((d.items || []).filter(e => e.online !== false).map(fromEntry), `Nothing found for “${q}”.`);
+    } catch (e) { $('#pick').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  $('#q').addEventListener('input', () => { clearTimeout(searchT); searchT = setTimeout(runSearch, 400); });
+  $('#chips').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    document.querySelectorAll('#chips .chip').forEach(x => x.classList.toggle('on', x === c));
+    view = c.dataset.v; $('#q').value = ''; loadView();
+  });
+
+  poll(); loadView();
+})();
+</script>
+</body>
+</html>

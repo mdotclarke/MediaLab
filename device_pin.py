@@ -37,10 +37,12 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 # Watching, browsing and phone uploads stay open: these change only playback state, or send a phone's photos.
 OPEN = [
     ("POST", re.compile(r"^/api/tv/progress/\d+$")),
+    ("POST", re.compile(r"^/api/tv/remote/tv/[A-Za-z0-9_-]+/(state|bye)$")),  # a screen saying what it's playing (phones' commands need the PIN)
     ("POST", re.compile(r"^/api/music/played/\d+$")),
     ("POST", re.compile(r"^/api/photos/slideshow$")),         # a search, sent as POST
     ("POST", re.compile(r"^/api/photos/smooth/\d+$")),        # asks for a smooth copy to play
     ("POST", re.compile(r"^/api/photos/upload/file$")),       # From your phone
+    ("POST", re.compile(r"^/api/photos/upload/check$")),      # From your phone: which are backed up (a lookup)
     ("POST", re.compile(r"^/api/videos/details$")),           # a lookup, sent as POST
     ("POST", re.compile(r"^/api/pin/unlock$")),
 ]

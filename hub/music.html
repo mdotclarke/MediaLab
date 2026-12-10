@@ -145,12 +145,13 @@
     .grid, .pls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
   }
 </style>
+<link rel="stylesheet" href="/app/theme.css">
 </head>
 <body>
 <div id="ml-menu"></div>
 <header>
   <h1>Library</h1>
-  <nav class="seg" aria-label="Library section"><a href="/library">Everything</a><a href="/library/music" class="on" aria-current="page">Music</a><a href="/library/videos">Videos</a><a href="/library/photos">Photos</a></nav>
+  <nav class="seg" aria-label="Library section"><a href="/library">Everything</a><a href="/library/music" class="on" aria-current="page">Music</a><a href="/library/videos">Videos</a><a href="/library/photos">Photos</a><a href="/library/remote">TV remote</a></nav>
   <div class="search">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Search albums, artists, songs…" autocomplete="off" />
@@ -208,6 +209,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/app/menu.js"></script>
+<script src="/app/remote-client.js" data-page="Music" data-next="#next" data-prev="#prev"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -506,7 +508,7 @@
       ${order.concat(Object.keys(groups).filter(g => !order.includes(g))).filter(g => groups[g]).map(g => `<h2 class="grp">${esc(g)}</h2><div class="pls">${groups[g].map(plCard).join('')}</div>`).join('')
         || '<div class="empty">Playlists appear here once your music has been scanned.</div>'}`;
     $$('[data-pl]').forEach(b => b.onclick = () => { location.hash = 'playlist/' + encodeURIComponent(b.dataset.pl); });
-    $('#newPl').onclick = async () => { const name = prompt('Name the playlist'); if (!name) return;
+    $('#newPl').onclick = async () => { const name = await MediaLab.prompt('Name the playlist'); if (!name) return;
       const p = await api('/api/music/playlists', { method: 'POST', body: { name } }); location.hash = 'playlist/' + encodeURIComponent(p.id); };
   }
   async function viewPlaylist(id) {
@@ -517,9 +519,10 @@
       <section class="hero"><div style="max-width:260px">${mosaic(p)}</div><div>
         <div class="kicker">${mine ? 'Your playlist' : 'Made for you'}${p.keeps_updating ? ' · keeps updating' : ''}</div><h2>${esc(p.name)}</h2>
         <div class="meta">${esc(p.description || '')}${p.description ? ' · ' : ''}${p.count} songs · ${long(p.duration)}</div>
+        ${p.offline ? `<div class="meta" style="color:var(--amber)">${p.offline} song${p.offline === 1 ? ' is' : 's are'} on a drive that is unplugged, so ${p.offline === 1 ? 'it is' : 'they are'} skipped until it is plugged back in.</div>` : ''}
         <div class="acts"><button class="btn pri" id="plPlay">${playIcon} Play</button><button class="btn" id="plShuf">Shuffle</button>
           ${mine ? '<button class="btn" id="plRen">Rename</button><button class="btn" id="plDel">Delete</button>' : '<button class="btn" id="plSave">Save as my playlist</button>'}</div></div></section>
-      <div class="tracks">${p.tracks.map((t, i) => `<div class="tr" data-i="${i}" data-id="${t.id}"><span class="n">${i + 1}</span>
+      <div class="tracks">${p.tracks.map((t, i) => `<div class="tr" data-i="${i}" data-id="${t.id}"${t.online === false ? ' style="opacity:.45" title="Drive unplugged"' : ''}><span class="n">${i + 1}</span>
         <div><div>${esc(t.title)}</div><div class="a">${esc(t.artist || '')}${t.album ? ' · ' + esc(t.album) : ''}</div></div>
         <span>${p.editable ? `<button class="btn sm" data-mv="${i}:-1" ${i ? '' : 'disabled'} aria-label="Move up">↑</button> <button class="btn sm" data-mv="${i}:1" ${i < p.tracks.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button> <button class="btn sm" data-rm="${i}" aria-label="Take out">✕</button>` : ''}</span>
         <span class="d">${fmt(t.duration)}</span></div>`).join('') || '<div class="empty">No songs yet. Add albums with "Add to playlist" on any album page.</div>'}</div>`;
@@ -532,18 +535,18 @@
     $$('[data-mv]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.mv.split(':').map(Number); const a = ids.slice(); [a[i], a[i + d]] = [a[i + d], a[i]]; saveIds(a); });
     $$('[data-rm]').forEach(b => b.onclick = () => { const a = ids.slice(); a.splice(+b.dataset.rm, 1); saveIds(a); });
     const sv = $('#plSave'); if (sv) sv.onclick = async () => {
-      const name = prompt('Name your playlist', p.name); if (!name) return;
-      const keep = confirm('Keep it updating as your library grows?\n\nOK: keeps updating.  Cancel: keep today\'s songs as they are.');
+      const name = await MediaLab.prompt('Name your playlist', p.name); if (!name) return;
+      const keep = await MediaLab.confirm('Keep it updating as your library grows?', { ok: 'Keep updating', cancel: 'Keep today\'s songs' });
       const n = await api('/api/music/playlists', { method: 'POST', body: { name, from_id: p.id, keep_updating: keep } });
       toast('Saved to your playlists'); location.hash = 'playlist/' + encodeURIComponent(n.id); };
-    const rn = $('#plRen'); if (rn) rn.onclick = async () => { const name = prompt('Rename playlist', p.name); if (!name) return; await api(`/api/music/playlists/${p.id}`, { method: 'PATCH', body: { name } }); viewPlaylist(id); };
-    const dl = $('#plDel'); if (dl) dl.onclick = async () => { if (!confirm(`Delete "${p.name}"? The songs stay in your library.`)) return; await api(`/api/music/playlists/${p.id}`, { method: 'DELETE' }); location.hash = 'playlists'; };
+    const rn = $('#plRen'); if (rn) rn.onclick = async () => { const name = await MediaLab.prompt('Rename playlist', p.name); if (!name) return; await api(`/api/music/playlists/${p.id}`, { method: 'PATCH', body: { name } }); viewPlaylist(id); };
+    const dl = $('#plDel'); if (dl) dl.onclick = async () => { if (!(await MediaLab.confirm(`Delete "${p.name}"? The songs stay in your library.`, { ok: 'Delete' }))) return; await api(`/api/music/playlists/${p.id}`, { method: 'DELETE' }); location.hash = 'playlists'; };
     markNow();
   }
   async function addToPlaylist(body, label) {
     const d = await api('/api/music/playlists');
     const names = d.mine.map((p, i) => `${i + 1}. ${p.name}`).join('\n');
-    const ans = prompt(`Add ${label} to which playlist? Type its number${d.mine.length ? '' : ''}, or a new name.\n\n${names}`);
+    const ans = await MediaLab.prompt(`Add ${label} to which playlist? Type its number${d.mine.length ? '' : ''}, or a new name.\n\n${names}`);
     if (!ans) return;
     const n = parseInt(ans, 10);
     const target = n && d.mine[n - 1];
@@ -620,11 +623,14 @@
   // ---------------------------------------------------------------- player (keeps playing while you browse)
   const audio = $('#audio');
   const player = { list: [], i: -1, shuffle: false, order: [] };
-  const trackFor = (t, album) => ({ id: t.id, title: t.title, artist: t.artist || (album && album.album_artist) || '', url: t.stream_url,
+  const trackFor = (t, album) => ({ id: t.id, off: t.online === false, title: t.title, artist: t.artist || (album && album.album_artist) || '', url: t.stream_url,
     album: album ? { id: album.id, album: album.album, cover_url: album.cover_url } : null });
   function playList(list, i) {
     if (!list.length) return;
-    player.list = list; player.order = list.map((_, k) => k);
+    // songs on an unplugged drive are skipped; start from the next one that can play
+    if (list[i] && list[i].off) { const n = list.findIndex((t, k) => k > i && !t.off); i = n >= 0 ? n : list.findIndex(t => !t.off); }
+    if (i < 0) { toast('Those songs are on a drive that is unplugged.'); return; }
+    player.list = list; player.order = list.map((_, k) => k).filter(k => !list[k].off);
     if (player.shuffle) { const rest = player.order.filter(k => k !== i).sort(() => Math.random() - .5); player.order = [i, ...rest]; }
     player.pos = player.order.indexOf(i); load();
   }

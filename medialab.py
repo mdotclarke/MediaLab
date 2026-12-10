@@ -8,6 +8,7 @@
   /library/photos   photos by date, favourites, tags, slideshows and smart search
   /library/organise tidy the files on a drive into Shows / Films / Music, with a preview and Undo
   /tv               a 10-foot view for the television, driven by arrow keys and OK
+  /library/remote   the phone as a remote for the TV view: what's playing, controls and a queue
   /settings         drives, metadata sources, phones and TV, status and backups
   /api/...          the JSON API used by the pages above (see /docs)
 
@@ -31,6 +32,7 @@ import music_art
 import music_playlists
 import video_meta
 import tv_hub
+import tv_remote
 import music_check
 import playback
 import network
@@ -83,7 +85,16 @@ def _install() -> None:
     for path, name in pages.items():
         app.add_api_route(path, (lambda n=name: _page(n)), methods=["GET"], include_in_schema=False)
 
-    for module in (media_hub, music_hub, music_art, music_playlists, video_meta, tv_hub, music_check,
+    @app.get("/library/remote", include_in_schema=False)
+    def remote_page():
+        return FileResponse(APP_DIR / "remote.html", headers={"Cache-Control": "no-store"})
+
+    @app.get("/remote", include_in_schema=False)
+    def remote_short():
+        return RedirectResponse("/library/remote", status_code=302)
+
+    # tv_remote before tv_hub: its /api/tv/remote/... routes must win over tv_hub's /api/tv/{...} ones
+    for module in (media_hub, music_hub, music_art, music_playlists, video_meta, tv_remote, tv_hub, music_check,
                    playback, network):
         app.include_router(module.router)
     network.install(app)
@@ -101,6 +112,10 @@ def _install() -> None:
         p = request.url.path
         if p.startswith(play_paths) and not p.endswith("/thumbnail"):
             media_hub.PLAYING["at"] = time.time()
+        if p.startswith(("/api/hub/stream/", "/api/hub/play/")):
+            tv_remote.note_stream(request)   # so the phone remote knows what each screen is playing
+        else:
+            tv_remote.note_request(request)  # and which page each screen has open
         return await call_next(request)
 
     for module in (organiser, photo_smart, photos, db_backup, status):

@@ -95,7 +95,7 @@ OTHER = ["a photo", "a photo of a room indoors", "a close-up photo of an object"
          "a photo of a wall", "a photo of a television", "a photo of a desk"]
 LABEL_SCALE = 100.0      # CLIP's own sharpness for comparing labels
 LABEL_MIN = 0.30         # share of the vote a label needs for its album
-SEARCH_FLOOR = 0.24      # weakest text match shown at all
+SEARCH_FLOOR = 0.215     # weakest text match shown at all
 SEARCH_SPAN = 0.075      # results within this of the best match are shown
 LIKE_MIN = 0.80          # "More like this": how close another photo's numbers must be
 BURST_SECONDS = 15 * 60  # near-duplicates are looked for among photos taken this close together

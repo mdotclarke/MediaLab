@@ -421,7 +421,7 @@
       ps.list = d.photos; ps.i = 0; ps.paused = false;
       $('#pshow').className = 'on'; psHint();
       try { var el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); } catch (e) {}
-      psShow();
+      psShow(); report(true);
     }).catch(function (e) { toast("Couldn't start the slideshow: " + e.message); });
   }
   function psHint() { var h = $('#psHint'); h.style.opacity = 1; clearTimeout(ps.hintT); ps.hintT = setTimeout(function () { h.style.opacity = 0; }, 4000); }
@@ -439,7 +439,7 @@
   function psKey(k) {
     psHint();
     if (k === 'back' || k === 'stop') { clearTimeout(ps.t); $('#pshow').className = ''; $('#psA').src = ''; $('#psB').src = ''; ps.list = [];
-      try { (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document); } catch (e) {} return; }
+      try { (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document); } catch (e) {} report(true); return; }
     if (k === 'right' || k === 'ff' || k === 'down' || k === 'chdown') { ps.i = (ps.i + 1) % ps.list.length; return psShow(); }
     if (k === 'left' || k === 'rw' || k === 'up' || k === 'chup') { ps.i = (ps.i - 1 + ps.list.length) % ps.list.length; return psShow(); }
     if (k === 'ok' || k === 'pp' || k === 'pause' || k === 'play') { ps.paused = k === 'play' ? false : k === 'pause' ? true : !ps.paused;
@@ -481,9 +481,9 @@
   }
   function openPlaylist(id, shuffle) {
     get('/api/music/playlists/' + encodeURIComponent(id)).then(function (p) {
-      var list = p.tracks.map(function (t) { return { title: t.title, sub: [t.artist, t.album].filter(Boolean).join(' · '), url: t.stream_url, cover: t.cover_url, musicId: t.id }; });
+      var list = p.tracks.filter(function (t) { return t.online !== false; }).map(function (t) { return { title: t.title, sub: [t.artist, t.album].filter(Boolean).join(' · '), url: t.stream_url, cover: t.cover_url, musicId: t.id }; });
       if (shuffle) list.sort(function () { return Math.random() - 0.5; });
-      if (!list.length) return toast('No songs yet');
+      if (!list.length) return toast(p.tracks.length ? 'Those songs are on a drive that is unplugged' : 'No songs yet');
       startQueue(list, 0, 'audio');
     }).catch(function () { toast('Couldn\'t open that playlist'); });
   }
@@ -514,21 +514,27 @@
     t.plan = t.item && window.MediaLabPlay ? MediaLabPlay.plan(t.item) : { mode: 'direct', url: function () { return t.url; } };
     t.mode = t.mode || t.plan.mode; t.offset = t.mode === 'direct' ? 0 : (t.resume > 30 ? t.resume : 0);
     v.src = t.plan.url(t.offset, t.mode); counted = null;
-    $('#oTitle').textContent = t.title; $('#oSub').textContent = (t.sub || '') + (queue.length > 1 ? '  ·  ' + (qi + 1) + ' of ' + queue.length : '');
+    $('#oTitle').textContent = t.title;
     if (mode === 'audio') {
       $('#aTitle').textContent = t.title; $('#aSub').textContent = t.sub || '';
       $('#aCover').src = t.cover || '/app/icon.svg'; $('#aCover').style.opacity = t.cover ? '1' : '.35';
-      var n = queue[qi + 1]; $('#aNext').textContent = n ? 'Next: ' + n.title : '';
     }
+    qText();
     v.onloadedmetadata = function () { if (t.mode === 'direct' && t.resume > 30 && t.resume < (v.duration || 1e9) - 30) { try { v.currentTime = t.resume; } catch (e) {} } };
-    var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
-    osd();
+    var pr = v.play(); if (pr && pr.catch) pr.catch(function (e) { if (e && e.name === 'NotAllowedError') toast('Press OK on the TV remote to start playing'); report(true); });
+    osd(); report(true);
+  }
+  // the line under the title ("2 of 9") and, for music, what plays next; also after a phone changes the queue
+  function qText() {
+    var t = queue[qi]; if (!t) return;
+    $('#oSub').textContent = (t.sub || '') + (queue.length > 1 ? '  ·  ' + (qi + 1) + ' of ' + queue.length : '');
+    if (mode === 'audio') { var n = queue[qi + 1]; $('#aNext').textContent = n ? 'Next: ' + n.title : ''; }
   }
   function closePlayer(fromHistory) {
     if (!mode) return;
     save(); clearInterval(upT); upT = null; $('#upnext').style.display = 'none';
     v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {}
-    mode = null; $('#player').className = '';
+    mode = null; $('#player').className = ''; report(true);
     if (window.MediaLabPlay) MediaLabPlay.exitFullscreen();
     if (!fromHistory && history.state && history.state.player) { ignorePop = true; try { history.back(); } catch (e) { ignorePop = false; } }
     var keep = { fr: fr, fc: fc.slice(), y: window.pageYOffset };
@@ -543,11 +549,12 @@
     $('#oCur').textContent = fmt(cur()); $('#oDur').textContent = fmt(dur());
     $('#oBar').style.width = (dur() ? cur() / dur() * 100 : 0) + '%';
     if (Date.now() - saveT > 10000) { saveT = Date.now(); save(); }
+    if (Date.now() - repAt > 5000) report();
     var t = queue[qi];
     if (mode === 'audio' && t && t.musicId && counted !== t.musicId && v.currentTime >= 30) { counted = t.musicId; post('/api/music/played/' + t.musicId).catch(function () {}); }
   });
-  v.addEventListener('play', function () { $('#ppBtn').textContent = 'Pause'; });
-  v.addEventListener('pause', function () { $('#ppBtn').textContent = 'Play'; osd(); });
+  v.addEventListener('play', function () { $('#ppBtn').textContent = 'Pause'; report(); });
+  v.addEventListener('pause', function () { $('#ppBtn').textContent = 'Play'; osd(); report(); });
   var upT = null, upN = 0;
   function upNext() {
     var n = queue[qi + 1]; if (!n) return closePlayer();
@@ -584,6 +591,96 @@
   $('#oProg').addEventListener('click', function (e) { var r = this.getBoundingClientRect(); if (dur()) seek((e.clientX - r.left) / r.width * dur()); osd(); });
   $('#player').addEventListener('mousemove', osd);
   $('#player').addEventListener('click', function (e) { if (e.target === v || closest(e.target, '.audioview')) pctl('pp'); });
+
+  // ================================================================ phones as the remote
+  // The TV checks in at /api/tv/remote (tv_remote.py), runs what a phone sends from /remote, and says what it's
+  // playing so the phone can show it. Each TV keeps its own id in this browser.
+  var tvId = (function () {
+    var k = 'medialab.tvId', id = null; try { id = localStorage.getItem(k); } catch (e) {}
+    if (!id || !/^[A-Za-z0-9_-]{6,40}$/.test(id)) { id = 'tv' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); try { localStorage.setItem(k, id); } catch (e) {} }
+    return id;
+  })();
+  var rSeq = -1, repT = null, repAt = 0;
+  function rState() {
+    return { mode: mode, index: qi, position: mode ? cur() : 0, duration: mode ? dur() : 0, paused: !!v.paused, slideshow: !!ps.list.length,
+      queue: mode ? queue.slice(0, 500).map(function (t) {
+        return { id: t.hubId != null ? t.hubId : t.musicId != null ? t.musicId : null, title: String(t.title || '').slice(0, 300),
+                 sub: String(t.sub || '').slice(0, 300), pic: t.cover || (t.item && t.item.thumb_url) || null }; }) : [] };
+  }
+  function report(soon) {
+    clearTimeout(repT);
+    repT = setTimeout(function () {
+      repAt = Date.now();
+      fetch('/api/tv/remote/tv/' + tvId + '/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rState()) }).catch(function () {});
+    }, soon ? 50 : 400);
+  }
+  function rUpStop() { clearInterval(upT); upT = null; $('#upnext').style.display = 'none'; }
+  function rEntries(c) {
+    return c.items.map(function (e) {
+      if (e.kind === 'audio') return { title: e.title, sub: e.sub, url: e.url, cover: e.cover, musicId: e.id };
+      var it = e.item;
+      return { title: it.title, sub: [c.label, it.show, epLabel(it)].filter(Boolean).join(' · '), url: it.stream_url, hubId: it.id, item: it,
+               duration: it.duration, resume: it.watched ? 0 : (it.position || 0) };
+    });
+  }
+  function rRun(c) {
+    var a = c.action;
+    if (a === 'queue') {
+      var list = rEntries(c);
+      if (!list.length) return;
+      if (c.where === 'now' || !mode || mode !== c.kind) {
+        if (ps.list.length) psKey('back');
+        if (mode) { save(); rUpStop(); queue = list; qi = Math.min(c.start || 0, list.length - 1); mode = c.kind; oc = -1; ctlFocus();
+                    $('#player').className = 'on' + (c.kind === 'audio' ? ' audio' : ''); start(); }
+        else startQueue(list, Math.min(c.start || 0, list.length - 1), c.kind);
+        toast('Playing from a phone');
+      } else {
+        if (c.where === 'next') Array.prototype.splice.apply(queue, [qi + 1, 0].concat(list)); else queue = queue.concat(list);
+        qText();
+        toast((list.length === 1 ? list[0].title : list.length + ' things') + (c.where === 'next' ? ' will play next' : ' added to the queue'));
+      }
+      return report(true);
+    }
+    if (a === 'stop') { if (ps.list.length) psKey('back'); if (mode) closePlayer(); return report(true); }
+    if (ps.list.length && !mode) { var pk = { pp: 'pp', play: 'play', pause: 'pause', next: 'right', prev: 'left', ff: 'right', rw: 'left' }[a]; if (pk) psKey(pk); return; }
+    if (!mode) return;
+    if (a === 'play') { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    else if (a === 'pause') v.pause();
+    else if (a === 'seek') { seek(+c.to || 0); osd(); }
+    else if (a === 'jump') { if (c.index < queue.length && c.index !== qi) { save(); rUpStop(); qi = c.index; start(); } }
+    else if (a === 'remove') {
+      if (c.index >= queue.length) return;
+      if (c.index === qi) { save(); rUpStop(); queue.splice(qi, 1); if (qi < queue.length) start(); else return closePlayer(); }
+      else { queue.splice(c.index, 1); if (c.index < qi) qi--; qText(); }
+    }
+    else if (a === 'move') {
+      var to = Math.max(0, Math.min(queue.length - 1, c.to | 0));
+      if (c.index < queue.length && to !== c.index) { var now = queue[qi], x = queue.splice(c.index, 1)[0]; queue.splice(to, 0, x); qi = queue.indexOf(now); qText(); }
+    }
+    else if (a === 'next' || a === 'prev') { rUpStop(); pctl(a); }
+    else pctl(a);   // pp, rw, ff
+    report(true);
+  }
+  function rPoll() {
+    get('/api/tv/remote/tv/' + tvId + '/commands?after=' + rSeq).then(function (d) {
+      var first = rSeq < 0;
+      (d.cmds || []).forEach(function (c) { if (c.seq > rSeq) { try { rRun(c); } catch (e) {} } });
+      rSeq = d.seq;
+      if (first) report(true);
+      setTimeout(rPoll, 150);
+    }).catch(function () { setTimeout(rPoll, 5000); });
+  }
+  rPoll();
+  window.addEventListener('pagehide', function () {
+    var u = '/api/tv/remote/tv/' + tvId + '/bye';
+    try { if (navigator.sendBeacon) navigator.sendBeacon(u, new Blob(['{}'], { type: 'application/json' })); else fetch(u, { method: 'POST', keepalive: true }).catch(function () {}); } catch (e) {}
+  });
+  // a phone queued something on another MediaLab page (the room, Library, Music): it handed over to here
+  (function () {
+    var h = null;
+    try { h = JSON.parse(localStorage.getItem('medialab.remoteHandover') || 'null'); localStorage.removeItem('medialab.remoteHandover'); } catch (e) {}
+    if (h && h.cmd && Date.now() - h.at < 30000) setTimeout(function () { try { rRun(h.cmd); } catch (e) {} }, 600);
+  })();
 
   // ================================================================ the remote
   // Samsung (Tizen) codes alongside the usual ones: Back 10009, Play/Pause 10252, Play 415, Pause 19, Rewind 412,

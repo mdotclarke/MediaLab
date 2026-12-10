@@ -95,12 +95,14 @@ def _tracks(conn, where: str = "1=1", args: tuple = (), order: str = "m.artist, 
     rows = conn.execute(
         f"""SELECT m.id, m.title, m.artist, m.album, m.album_id, m.duration, m.genres, m.year, m.added_at, m.browser_ok,
                    a.genres AS album_genres, a.year AS album_year, a.cover_file, a.album_artist,
-                   COALESCE(p.plays, 0) AS plays, p.last_played
+                   COALESCE(p.plays, 0) AS plays, p.last_played, COALESCE(s.online, 1) AS online
             FROM media_items m LEFT JOIN music_albums a ON a.id = m.album_id LEFT JOIN music_plays p ON p.item_id = m.id
+                 LEFT JOIN media_sources s ON s.id = m.source_id
             WHERE m.kind = 'audio' AND m.type = 'Music' AND m.missing = 0 AND ({where}) ORDER BY {order}""", args).fetchall()
     out = []
     for r in rows:
         d = dict(r)
+        d["online"] = bool(d["online"])  # False when the song's drive is unplugged
         gs = json.loads(d.pop("genres") or "[]") + json.loads(d.pop("album_genres") or "[]")
         d["genres"] = sorted({canon_genre(g) for g in gs if g})
         d["year"] = d.get("year") or d.pop("album_year", None)
@@ -124,7 +126,7 @@ def _covers(tracks: list[dict[str, Any]]) -> list[str]:
 
 def made_for_you(conn) -> list[dict[str, Any]]:
     """Every made-for-you playlist and its songs."""
-    allt = _tracks(conn)
+    allt = [t for t in _tracks(conn) if t["online"]]  # mixes only use songs that can play now
     if not allt:
         return []
     lists: list[dict[str, Any]] = []
@@ -207,7 +209,8 @@ def _mine(conn, pid: int) -> dict[str, Any] | None:
         ids = [x["item_id"] for x in conn.execute("SELECT item_id FROM music_playlist_items WHERE playlist_id = ? ORDER BY position", (pid,))]
         pos = {i: n for n, i in enumerate(ids)}
         tracks = sorted(_tracks(conn, f"m.id IN ({','.join('?' * len(ids))})", tuple(ids)) if ids else [], key=lambda t: pos[t["id"]])
-    return {"id": f"mine:{pid}", "pid": pid, "name": p["name"], "description": "Keeps updating" if p["rule"] else "Your playlist",
+    offline = sum(1 for t in tracks if not t["online"])
+    return {"id": f"mine:{pid}", "pid": pid, "offline": offline, "name": p["name"], "description": "Keeps updating" if p["rule"] else "Your playlist",
             "group": "Yours", "tracks": tracks, "keeps_updating": bool(p["rule"]), "editable": not p["rule"]}
 
 
@@ -258,7 +261,7 @@ def playlist(pid: str):
     if not p:
         raise HTTPException(status_code=404, detail="That playlist is empty or gone.")
     return _summary(p) | {"tracks": p["tracks"], "keeps_updating": p.get("keeps_updating", True),
-                          "editable": p.get("editable", False), "pid": p.get("pid")}
+                          "editable": p.get("editable", False), "pid": p.get("pid"), "offline": p.get("offline", 0)}
 
 
 class NewPlaylist(BaseModel):

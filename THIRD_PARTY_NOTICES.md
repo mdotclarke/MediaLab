@@ -1,7 +1,7 @@
 # Third-party notices
 
-This repository contains only MediaLab's own code, documentation and screenshots. No third-party code,
-fonts, images, models or data files are bundled in it.
+This repository contains MediaLab's own code, documentation and screenshots, plus two open-source fonts
+(below). No other third-party code, images, models or data files are bundled in it.
 
 ## Python packages (installed by you from `requirements.txt`, not included here)
 
@@ -36,10 +36,15 @@ MusicBrainz and Cover Art Archive, iTunes Search API, Deezer API, TheAudioDB, Wi
 Discogs, Last.fm and AcoustID with your own keys. Artwork and details fetched from them are stored only in
 your local database and cache, never in this repository.
 
-## Fonts
+## Fonts (bundled in `app/fonts/`)
 
-None are bundled. The pages name system fonts (Iowan Old Style, Palatino, Georgia, Segoe UI, Roboto,
-system-ui) and use whatever the viewing device already has.
+| Font | Copyright | Licence |
+|---|---|---|
+| Fraunces (latin and latin-ext subsets, WOFF2) | The Fraunces Project Authors | SIL Open Font License 1.1, [OFL-Fraunces.txt](app/fonts/OFL-Fraunces.txt) |
+| Inter (latin and latin-ext subsets, WOFF2) | The Inter Project Authors | SIL Open Font License 1.1, [OFL-Inter.txt](app/fonts/OFL-Inter.txt) |
+
+The fonts are unmodified apart from subsetting, and are not sold on their own. Some pages also name system
+fonts (Georgia, Palatino, Segoe UI, Roboto, system-ui), which are not bundled.
 
 ## Screenshots
 

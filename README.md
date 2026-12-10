@@ -10,9 +10,11 @@ process serves a library, a music player, a photo timeline with smart search, a 
 |---|---|
 | ![Music](docs/screenshots/library-music.png) | ![Photos](docs/screenshots/library-photos.png) |
 
-| TV view | Settings |
+| TV view | Phone as TV remote |
 |---|---|
-| ![TV](docs/screenshots/tv.png) | ![Settings](docs/screenshots/settings.png) |
+| ![TV](docs/screenshots/tv.png) | ![TV remote](docs/screenshots/library-remote.png) |
+
+![Settings](docs/screenshots/settings.png)
 
 *Screenshots use the generated demo library (`tools/make_demo_library.py`): test patterns, tones and
 gradients with made-up titles.*
@@ -38,6 +40,8 @@ gradients with made-up titles.*
   hardware encoder when one is available. Live conversions are capped and stopped when nobody is watching.
 - **TV view** (`/tv`): a remote-friendly interface with Continue watching, one-press mixes, show pages and
   watch progress shared across every device.
+- **Phone as a remote** (`/library/remote`): see what the TV is playing, pause, seek, skip, and queue things
+  to play now, next or last. The TV long-polls for commands; nothing is stored.
 - **Phones and TV on the home network**: off by default. When on, only private (home) network addresses are
   served, and an optional PIN is needed before another device can change anything.
 - **Reliability**: a nightly SQLite online backup of the database (newest 7 kept), a Status page with
@@ -51,6 +55,7 @@ gradients with made-up titles.*
 - **Background work**: drive detection, scanning, metadata lookup and thumbnailing run in worker threads
   that pause while something is being watched and stop cleanly on shutdown.
 - **Frontend**: dependency-free HTML, CSS and JavaScript pages served by the same process; no build step.
+  One shared theme (`app/theme.css`) with self-hosted Fraunces and Inter fonts.
 - **Security**: a Host-header check against DNS rebinding, same-origin checks on every request that changes
   something, no CORS, a private-address guard for home-network mode, and PBKDF2-hashed PINs.
 - **Media**: ffmpeg / ffprobe for probing, remuxing and transcoding; Pillow (and pillow-heif) for photos.

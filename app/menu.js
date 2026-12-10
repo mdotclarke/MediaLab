@@ -135,9 +135,40 @@
   // The menu has no live counts in this edition; pages can still ask it to refresh.
   function poll() {}
 
+  // In-page replacements for confirm() and prompt(): they look like MediaLab, work with a TV remote's arrows
+  // and OK, and don't freeze the page. Both return a Promise: confirm -> true/false, prompt -> text or null.
+  function dialog(text, opts) {
+    opts = opts || {};
+    return new Promise(resolve => {
+      const d = document.createElement('div'); d.className = 'ml-dlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+      const f = document.createElement('form');
+      const p = document.createElement('p'); p.textContent = text; f.appendChild(p);
+      let inp = null;
+      if (opts.input) { inp = document.createElement('input'); inp.type = 'text'; inp.value = opts.value || ''; f.appendChild(inp); }
+      const acts = document.createElement('div'); acts.className = 'ml-acts';
+      const no = document.createElement('button'); no.type = 'button'; no.textContent = opts.cancel || 'Cancel';
+      const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'ml-ok'; ok.textContent = opts.ok || 'OK';
+      acts.append(no, ok); f.appendChild(acts); d.appendChild(f); document.body.appendChild(d);
+      const done = v => { d.remove(); document.removeEventListener('keydown', esc, true); resolve(v); };
+      const esc = e => { if (e.key === 'Escape' || e.key === 'Backspace' && !inp || e.keyCode === 10009) { e.preventDefault(); done(inp ? null : false); } };
+      document.addEventListener('keydown', esc, true);
+      no.onclick = () => done(inp ? null : false);
+      f.onsubmit = e => { e.preventDefault(); done(inp ? inp.value : true); };
+      setTimeout(() => { if (inp) { inp.focus(); inp.select(); } else ok.focus(); }, 30);
+    });
+  }
+  function ensureTheme() {
+    if (!document.querySelector('link[href="/app/theme.css"]')) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/app/theme.css'; document.head.appendChild(l);
+    }
+  }
+  ensureTheme();
+
   window.MediaLab = Object.assign(window.MediaLab || {}, {
     _menu: true,
     api,
+    confirm: (text, opts) => dialog(text, opts),
+    prompt: (text, value, opts) => dialog(text, Object.assign({ input: true, value }, opts || {})),
     refreshMenu: poll,
     play(itemId) { location.href = '/library?item=' + encodeURIComponent(itemId); },
     playInRoom(itemId) { location.href = '/library?item=' + encodeURIComponent(itemId); },
