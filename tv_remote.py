@@ -222,6 +222,8 @@ class TvState(BaseModel):
     duration: float = 0
     paused: bool = False
     slideshow: bool = False
+    volume: float = Field(1.0, ge=0, le=1)   # the player's own volume (0 to 1), on top of the TV set's volume
+    muted: bool = False
 
 
 @router.post("/tv/{tv_id}/state")
@@ -281,7 +283,9 @@ def state():
 
 
 class Command(BaseModel):
-    action: Literal["pp", "play", "pause", "seek", "rw", "ff", "next", "prev", "stop", "jump", "remove", "move", "queue"]
+    action: Literal["pp", "play", "pause", "seek", "rw", "ff", "next", "prev", "stop", "jump", "remove", "move", "queue",
+                    "clear", "shuffle",   # clear / shuffle: what's after the current one
+                    "volume", "mute"]     # volume: to = 0..1 (the player's volume, up to the TV set's own); mute: on/off
     tv_id: str | None = Field(None, pattern=TV_ID)
     to: float | None = Field(None, ge=0)          # seek: the second to go to; move: the new place in the queue
     index: int | None = Field(None, ge=0)         # jump / remove / move: the place in the queue
@@ -290,6 +294,8 @@ class Command(BaseModel):
     mix: str | None = Field(None, max_length=200)
     playlist: str | None = Field(None, max_length=200)
     album: int | None = None
+    artist: str | None = Field(None, max_length=300)   # every song by them: albums oldest first, then loose songs
+    shuffle: bool = False
     start: int = Field(0, ge=0)                   # queue + now: which one to start with
     where: Literal["now", "next", "end"] = "end"
     label: str = Field("", max_length=120)       # e.g. the mix's name, shown under the title on the TV
@@ -343,6 +349,14 @@ def _what(body: Command) -> list[dict[str, Any]]:
     if body.album is not None:
         import music_hub
         return _entries([t["id"] for t in music_hub.album(body.album)["tracks"]])
+    if body.artist:
+        with tv_hub._conn() as conn:
+            ids = [r[0] for r in conn.execute(
+                """SELECT m.id FROM media_items m LEFT JOIN music_albums a ON a.id = m.album_id
+                   WHERE m.kind = 'audio' AND m.missing = 0 AND (a.album_artist = ? OR (m.album_id IS NULL AND m.artist = ?))
+                   ORDER BY m.album_id IS NULL, a.year, a.id, COALESCE(m.disc, 1), m.track IS NULL, m.track, m.title""",
+                (body.artist, body.artist))]
+        return _entries(ids)
     return _entries(body.item_ids or [])
 
 
@@ -373,12 +387,23 @@ def command(body: Command):
             if body.to is None:
                 raise HTTPException(status_code=400, detail="Say where to move it.")
             cmd["to"] = int(body.to)
+    elif body.action == "volume":
+        if body.to is None:
+            raise HTTPException(status_code=400, detail="Say how loud (0 to 1).")
+        cmd["to"] = max(0.0, min(1.0, float(body.to)))
     elif body.action == "seek":
         if body.to is None:
             raise HTTPException(status_code=400, detail="Say where to go.")
         cmd["to"] = body.to
+    elif body.action in ("clear", "shuffle"):
+        if tv["kind"] == "page" or not st.get("mode"):
+            raise HTTPException(status_code=409, detail="There is no queue on the TV to change.")
     elif body.action == "queue":
         entries = _what(body)
+        if body.shuffle and len(entries) > 1:
+            import random
+            random.shuffle(entries)
+            body.start = 0
         if not entries:
             raise HTTPException(status_code=404, detail="Nothing there can play right now (its drive may be unplugged).")
         kinds = {e["kind"] for e in entries}

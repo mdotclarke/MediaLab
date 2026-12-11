@@ -40,6 +40,7 @@
   .ml-bar a.ml-tab.on::after{content:'';position:absolute;left:14px;right:14px;bottom:3px;height:2px;border-radius:2px;background:#c28846}
   .ml-bar .ml-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#c28846;color:#17120a;font:700 12px/20px system-ui,sans-serif;text-align:center}
   .ml-bar .ml-badge.bad{background:#c0785c}
+  .ml-bar .ml-dot{width:8px;height:8px;border-radius:50%;background:#6f9a7f;flex:none}
   .ml-bar .ml-sp{flex:1}
   .ml-bar a.ml-set{margin-left:auto}
   .ml-bar a.ml-tab:focus-visible{outline:3px solid #c28846;outline-offset:2px}
@@ -48,17 +49,20 @@
   .ml-rel b{color:#c28846}.ml-rel span{color:#b8aea2;font-size:13px}.ml-rel i{font-style:normal;color:#c28846;font-size:13px;margin-top:2px}
   .ml-rel.out{opacity:0}
   @keyframes mlin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (max-width:380px){.ml-bar a.ml-tab{font-size:10.5px}}
   @media (max-width:720px){
     .ml-rel{left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:none}
     .ml-bar{position:fixed;left:0;right:0;bottom:0;justify-content:space-around;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));
       border-bottom:0;border-top:1px solid rgba(243,237,228,.12);background:rgba(18,15,14,.97)}
     .ml-bar .ml-brand{display:none}
-    .ml-bar a.ml-tab{flex-direction:column;gap:3px;padding:6px 8px;font-size:11px;min-width:56px}
+    .ml-bar a.ml-tab{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;padding:7px 1px 5px;font-size:11px;line-height:1.1;letter-spacing:-.01em}
+    .ml-bar .ml-l{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .ml-bar a.ml-tab svg{width:22px;height:22px}
     .ml-bar a.ml-tab.on::after{display:none}
     .ml-bar a.ml-tab.on{color:#c28846;background:none}
     .ml-bar a.ml-set{margin-left:0}
-    .ml-bar .ml-badge{position:absolute;top:0;right:6px;min-width:16px;height:16px;font-size:10px;line-height:16px;padding:0 4px}
+    .ml-bar .ml-badge{position:absolute;top:1px;left:calc(50% + 6px);right:auto;min-width:16px;height:16px;font-size:10px;line-height:16px;padding:0 4px}
+    .ml-bar .ml-dot{position:absolute;top:5px;left:calc(50% + 9px)}
     body{padding-bottom:calc(68px + env(safe-area-inset-bottom)) !important}
   }
   `;
@@ -163,6 +167,19 @@
     }
   }
   ensureTheme();
+
+  // Phones: app/phone.css turns cards into lists and makes the text bigger. It only acts below 720 px wide,
+  // and uses html[data-ml-page] to tell the pages apart (they share class names like .card and .row).
+  function phoneStyles() {
+    const p = location.pathname, h = document.documentElement;
+    if (!h.dataset.mlPage) h.dataset.mlPage = /^\/(settings)(\/|$)/.test(p) ? 'app'
+      : p.startsWith('/library/music') ? 'music' : p.startsWith('/library/photos') ? 'photos'
+      : document.getElementById('libTabs') && p.startsWith('/library') ? 'library' : 'other';
+    if (!document.querySelector('link[href^="/app/phone.css"]')) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/app/phone.css?v=20261210'; document.head.appendChild(l);
+    }
+  }
+  phoneStyles();
 
   window.MediaLab = Object.assign(window.MediaLab || {}, {
     _menu: true,

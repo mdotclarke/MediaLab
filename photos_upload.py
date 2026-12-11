@@ -307,14 +307,85 @@ def move_waiting() -> int:
     return moved
 
 
+# ---------------------------------------------------------------- photos synced from the phone (Syncthing)
+# A sync app on the phone copies the camera roll into a folder next to the phone uploads, by default
+# "<drive>\Phone photos and videos backup\Pixel Camera" (the setting photo_sync_folder overrides it).
+# MediaLab looks at that folder every few minutes and, once new files have stopped arriving, catalogues them,
+# so they appear in Photos and count as backed up. Nothing in it is ever moved or deleted by MediaLab.
+SYNC: dict[str, Any] = {"sig": None, "since": 0.0, "done": None, "files": 0, "newest": None, "checked": None}
+SYNC_QUIET = 120          # seconds with no new files before cataloguing (a sync arrives as a burst)
+
+
+def synced_folder() -> Path | None:
+    import music_hub
+    v = music_hub.setting("photo_sync_folder", "").strip()
+    if v:
+        return Path(v)
+    cfg, _ = _target_cfg()
+    t = _target_dir(cfg)
+    return (t.parent / "Pixel Camera") if t else None
+
+
+def _sync_signature(folder: Path) -> tuple[int, float] | None:
+    """(number of files, newest change) in the folder and the folders directly inside it. None if it isn't there."""
+    if not folder.is_dir():
+        return None
+    n, newest = 0, 0.0
+    dirs = [folder] + [Path(e.path) for e in os.scandir(folder) if e.is_dir() and not e.name.startswith(".")]
+    for d in dirs:
+        for e in os.scandir(d):
+            if e.is_file() and not e.name.startswith((".", "~")) and not e.name.endswith(".tmp"):
+                n += 1
+                newest = max(newest, e.stat().st_mtime)
+    return n, newest
+
+
+def check_synced(now: float | None = None) -> bool:
+    """Catalogue the synced folder when its files changed and have been quiet for a while. True if it did."""
+    now = now or time.time()
+    f = synced_folder()
+    if not f:
+        return False
+    try:
+        sig = _sync_signature(f)
+    except OSError:
+        return False
+    SYNC["checked"] = _now()
+    if sig is None:
+        return False
+    SYNC.update(files=sig[0], newest=datetime.fromtimestamp(sig[1]).isoformat(timespec="seconds") if sig[1] else None)
+    if SYNC["sig"] is None:            # first look after starting: the start-up scan covers what's already there
+        SYNC.update(sig=sig, since=now, done=sig)
+    if sig != SYNC["sig"]:
+        SYNC.update(sig=sig, since=now)
+        return False
+    if SYNC["done"] == sig or now - SYNC["since"] < SYNC_QUIET:
+        return False
+    SYNC["done"] = sig
+    if _root_for(f) is None:           # E:\ is normally a library drive already; otherwise add the folder to Photos
+        with _conn() as conn:
+            conn.execute("INSERT OR IGNORE INTO photo_sources(label, path, added_at) VALUES(?, ?, ?)",
+                         ("Synced from the phone", str(f), _now()))
+    log.info("Synced phone photos changed in %s (%s files): adding them to Photos", f, sig[0])
+    _catalogue_soon(True)
+    return True
+
+
 def _move_loop() -> None:
+    n = 0
     while True:
         time.sleep(60)
+        n += 1
         try:
             if _waiting_files():
                 move_waiting()
         except Exception:
             log.exception("Phone upload mover")
+        if n % 3 == 0:   # every 3 minutes: gentle on a drive that would rather sleep
+            try:
+                check_synced()
+            except Exception:
+                log.exception("Synced phone photos")
 
 
 def _root_for(folder: Path) -> dict | None:
@@ -379,7 +450,22 @@ def upload_info():
         n = conn.execute("SELECT COUNT(*) FROM photo_uploads").fetchone()[0]
     return {"folder": str(f), "target": _target_text(cfg), "target_drive": (cfg or {}).get("label") or "",
             "automatic": auto, "connected": bool(t), "has_target": bool(cfg), "holding": str(HOLD),
-            "waiting": len(_waiting_files()), "move": MOVE, "uploaded": n, "in_library": bool(_lib_ids_for(f))}
+            "waiting": len(_waiting_files()), "move": MOVE, "uploaded": n, "in_library": bool(_lib_ids_for(f)),
+            "synced": _synced_info()}
+
+
+def _synced_info() -> dict | None:
+    f = synced_folder()
+    if not f or not f.is_dir():
+        return None
+    if SYNC["checked"] is None:
+        try:
+            sig = _sync_signature(f)
+            if sig:
+                SYNC.update(files=sig[0], newest=datetime.fromtimestamp(sig[1]).isoformat(timespec="seconds") if sig[1] else None)
+        except OSError:
+            pass
+    return {"folder": str(f), "files": SYNC["files"], "newest": SYNC["newest"]}
 
 
 class UploadFolderBody(BaseModel):
@@ -639,6 +725,26 @@ def _judge_phone_file(conn, f: PhoneFile, cands: list[dict]) -> dict:
     if unplugged:
         return {"status": "unplugged", "path": unplugged["path"], "why": "On a drive that isn't plugged in"}
     return {"status": "missing"}
+
+
+PHONE_NAME = re.compile(r"^(PXL|IMG|VID|MVIMG)_\d{8}_\d{6}", re.I)
+
+
+@router.get("/upload/latest")
+def latest_phone_photo():
+    """The newest phone photo or video MediaLab has, so the phone only needs to check what was taken after it."""
+    ensure_schema()
+    best: tuple[str, str] | None = None
+    with _conn() as conn:
+        for r in conn.execute("SELECT taken_at, rel_path FROM photo_items WHERE missing = 0 AND taken_at IS NOT NULL "
+                              "AND (model LIKE '%Pixel%' OR rel_path LIKE '%PXL%') ORDER BY taken_at DESC LIMIT 1"):
+            best = (r["taken_at"], PurePosixPath(r["rel_path"].replace("\\", "/")).name)
+        for u in conn.execute("SELECT path FROM photo_uploads ORDER BY uploaded_at DESC LIMIT 500"):
+            name = Path(u["path"]).name
+            t = date_from_name(name) if PHONE_NAME.match(name) else None
+            if t and (best is None or t > best[0]):
+                best = (t, name)
+    return {"taken_at": best[0] if best else None, "name": best[1] if best else None}
 
 
 @router.post("/upload/check")

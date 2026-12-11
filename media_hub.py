@@ -18,6 +18,8 @@ names, file names and embedded tags.
 """
 from __future__ import annotations
 
+import asyncio
+import functools
 import json
 import logging
 import os
@@ -37,6 +39,7 @@ from typing import Any, Iterable
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 import core
@@ -65,6 +68,20 @@ def _now() -> str:
 
 def _conn() -> sqlite3.Connection:
     return core.watcher._connect()
+
+
+# The big reads behind the Library and TV pages (categories, shelves, grouped lists) take about 50 ms each on their own.
+# A page asks for ten or twenty of them at once, and when they run side by side the threads keep waiting on Python's
+# lock for every database row, so each one takes seconds. Running them one at a time is several times faster overall.
+_READ_GATE = threading.RLock()
+
+
+def one_at_a_time(fn):
+    @functools.wraps(fn)
+    def run(*a, **k):
+        with _READ_GATE:
+            return fn(*a, **k)
+    return run
 
 
 # ---------------------------------------------------------------- schema
@@ -139,12 +156,17 @@ def ensure_schema() -> None:
 
 
 def _fts_put(conn: sqlite3.Connection, item_id: int, it: dict[str, Any]) -> None:
+    try:  # category words (type, decade, genre family, 4K...) go in with the tags, so they can be searched for
+        import categories
+        extra = categories.search_words(it)
+    except Exception:
+        extra = ""
     conn.execute("DELETE FROM media_fts WHERE rowid = ?", (item_id,))
     conn.execute(
         "INSERT INTO media_fts(rowid, title, show, artist, album, genres, tags, collection, path) "
         "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (item_id, it.get("title") or "", it.get("show") or "", it.get("artist") or "", it.get("album") or "",
-         " ".join(json.loads(it.get("genres") or "[]")), " ".join(json.loads(it.get("tags") or "[]")),
+         " ".join(json.loads(it.get("genres") or "[]")), " ".join(json.loads(it.get("tags") or "[]") + ([extra] if extra else [])),
          it.get("collection") or "", (it.get("rel_path") or "").replace("/", " ").replace("_", " ")))
 
 
@@ -395,6 +417,14 @@ def _walk(root: Path, check: WalkCheck | None = None):
                 yield Path(dirpath) / f, ("video" if ext in VIDEO_EXTS else "audio")
 
 
+def _canon_genres(genres: Any, kind: str) -> list[str]:
+    try:  # one spelling per genre, junk tags dropped (categories.py)
+        import categories
+        return categories.canon(genres or [], kind)
+    except Exception:
+        return list(genres or [])
+
+
 def _upsert_item(conn: sqlite3.Connection, source_id: int | None, rel: str, kind: str, size: int | None,
                  mtime: float | None, meta: dict[str, Any], info: dict[str, Any],
                  external_id: int | None = None) -> str:
@@ -407,7 +437,7 @@ def _upsert_item(conn: sqlite3.Connection, source_id: int | None, rel: str, kind
         "height": meta.get("height"), "vcodec": meta.get("vcodec"), "acodec": meta.get("acodec"),
         "browser_ok": 1 if meta.get("browser_ok", True) else 0,
         "title": info.get("title") or rel, "type": info.get("type") or "Other video",
-        "genres": json.dumps(info.get("genres") or []), "show": info.get("show"),
+        "genres": json.dumps(_canon_genres(info.get("genres"), kind)), "show": info.get("show"),
         "season": info.get("season"), "episode": info.get("episode"), "year": info.get("year"),
         "artist": info.get("artist"), "album": info.get("album"), "track": info.get("track"),
         "album_artist": info.get("album_artist"), "disc": info.get("disc"), "has_art": 1 if meta.get("has_art") else 0,
@@ -1026,14 +1056,19 @@ def _item_out(r: sqlite3.Row | dict) -> dict[str, Any]:
 
 
 def _fts_query(q: str) -> str:
+    q = re.sub(r"(?i)\b(?:genre|decade|year|type|kind|in)\s*:", " ", q)  # "genre:jazz decade:90s" -> "jazz 90s"
     words = re.findall(r"[\w'-]+", q.lower())
     return " ".join(f'"{w}"*' for w in words[:8])
 
 
 def _filter_sql(q: str = "", type: str = "", genre: str = "", show: str = "", artist: str = "",
                 collection: str = "", source: int | None = None, kind: str = "",
-                online_only: bool = False) -> tuple[str, list[Any]]:
+                online_only: bool = False, decade: int | None = None, kids: str = "",
+                person: str = "") -> tuple[str, list[Any]]:
     where, params = ["m.missing = 0"], []
+    if person:  # everything by one person, whatever the files are called (attenborough.py)
+        where.append("m.id IN (SELECT value FROM json_each(?))")
+        params.append(json.dumps(_person_ids(person)))
     if q.strip():
         fq = _fts_query(q)
         if fq:
@@ -1041,8 +1076,18 @@ def _filter_sql(q: str = "", type: str = "", genre: str = "", show: str = "", ar
             params.append(fq)
     if type:
         where.append("m.type = ?"); params.append(type)
-    if genre:
-        where.append("EXISTS (SELECT 1 FROM json_each(m.genres) WHERE value = ?)"); params.append(genre)
+    if genre:  # a family name ("Electronic", "Nature & science") also finds every genre in it
+        try:
+            import categories
+            names = categories.members(genre, kind or None)
+        except Exception:
+            names = [genre]
+        where.append(f"EXISTS (SELECT 1 FROM json_each(m.genres) WHERE value IN ({','.join('?' * len(names))}))")
+        params.extend(names)
+    if decade:
+        where.append("m.year BETWEEN ? AND ?"); params.extend([decade, decade + 9])
+    if kids in ("only", "no"):  # kids' things live in their own area: "no" leaves them out, "only" shows just them
+        where.append(("" if kids == "only" else "NOT ") + KIDS_SQL)
     if show:
         where.append("m.show = ?"); params.append(show)
     if artist:
@@ -1058,6 +1103,24 @@ def _filter_sql(q: str = "", type: str = "", genre: str = "", show: str = "", ar
     return " AND ".join(where), params
 
 
+KIDS_SQL = "EXISTS (SELECT 1 FROM json_each(m.genres) WHERE value = 'Kids')"
+
+
+def _person_ids(person: str) -> list[int]:
+    import attenborough
+    if person.strip().lower() not in (attenborough.PERSON.lower(), "attenborough"):
+        return []
+    with _conn() as conn:
+        return attenborough.item_ids(conn)
+
+
+@router.get("/attenborough")
+def attenborough_report():
+    """What the David Attenborough channel plays, per programme, and his programmes not in the library."""
+    import attenborough
+    with _conn() as conn:
+        return attenborough.report(conn)
+
 SORTS = {
     "recent": "m.added_at DESC, m.id DESC",
     "title": "m.title COLLATE NOCASE",
@@ -1069,12 +1132,14 @@ SORTS = {
 
 
 @router.get("/items")
+@one_at_a_time
 def list_items(q: str = Query(default="", max_length=200), type: str = "", genre: str = "", show: str = "",
                artist: str = "", collection: str = "", source: int | None = None, kind: str = "",
                online_only: bool = False, sort: str = "recent",
                limit: int = Query(default=60, ge=1, le=500), offset: int = Query(default=0, ge=0),
-               group: bool = False):
-    clause, params = _filter_sql(q, type, genre, show, artist, collection, source, kind, online_only)
+               group: bool = False, decade: int | None = None, kids: str = "", person: str = ""):
+    clause, params = _filter_sql(q, type, genre, show, artist, collection, source, kind, online_only, decade, kids,
+                                 person=person)
     if group and not show:
         with _conn() as conn:
             entries = _grouped_query(conn, clause, params, sort)
@@ -1091,8 +1156,10 @@ def list_items(q: str = Query(default="", max_length=200), type: str = "", genre
 
 
 @router.get("/facets")
-def facets(q: str = Query(default="", max_length=200), type: str = "", genre: str = "", kind: str = ""):
-    clause, params = _filter_sql(q, type, genre, kind=kind)
+@one_at_a_time
+def facets(q: str = Query(default="", max_length=200), type: str = "", genre: str = "", kind: str = "",
+           decade: int | None = None, kids: str = "", person: str = ""):
+    clause, params = _filter_sql(q, type, genre, kind=kind, decade=decade, kids=kids, person=person)
     base = f"FROM media_items m LEFT JOIN media_sources s ON s.id = m.source_id WHERE {clause}"
     with _conn() as conn:
         types = [dict(r) for r in conn.execute(f"SELECT m.type AS name, COUNT(*) AS n {base} GROUP BY m.type ORDER BY n DESC", params)]
@@ -1104,13 +1171,32 @@ def facets(q: str = Query(default="", max_length=200), type: str = "", genre: st
         artists = [dict(r) for r in conn.execute(
             f"SELECT m.artist AS name, COUNT(*) AS n {base} AND m.artist IS NOT NULL GROUP BY m.artist ORDER BY n DESC LIMIT 40", params)]
         total = conn.execute(f"SELECT COUNT(*) {base}", params).fetchone()[0]
+        decades = [dict(r) for r in conn.execute(
+            f"SELECT (m.year / 10) * 10 AS decade, COUNT(*) AS n {base} AND m.year BETWEEN 1880 AND 2100 "
+            f"GROUP BY decade ORDER BY decade DESC", params)]
+    families: list[dict[str, Any]] = []
+    try:  # genres grouped into families (categories.py), biggest first
+        import categories
+        fam: dict[str, dict[str, Any]] = {}
+        for g in genres:
+            f = categories.family(g["name"], kind or "video") or "Other"
+            e = fam.setdefault(f, {"name": f, "n": 0, "genres": []})
+            e["n"] += g["n"]; e["genres"].append(g["name"])
+        families = sorted(fam.values(), key=lambda x: -x["n"])
+    except Exception:
+        pass
     return {"total": total, "types": types, "genres": genres, "shows": shows, "artists": artists,
+            "decades": [d | {"name": f"{d['decade']}s"} for d in decades], "families": families,
             "all_types": TYPES, "all_genres": sorted(GENRE_WORDS)}
 
 
 # ---------------------------------------------------------------- grouping
 # The library shows one card per show (or album) instead of one per
 # episode. A show is grouped when it has two or more items in view, or season numbers.
+
+def _rows(conn, sql: str, params=()) -> list:
+    return conn.execute(sql, params).fetchall()
+
 
 def _sel(clause: str) -> str:
     return (f"SELECT m.*, s.label AS source_label, COALESCE(s.online, 1) AS source_online "
@@ -1178,7 +1264,15 @@ def _group(items: list[dict]) -> list[dict]:
     return out
 
 
+def _mix_key(e):
+    """A different order every day, the same all day: so the home panels show a fresh handful each day."""
+    import hashlib, datetime
+    seed = f"{datetime.date.today().isoformat()}|{e.get('title') or ''}|{e.get('id') or ''}"
+    return hashlib.md5(seed.encode()).hexdigest()
+
+
 GROUP_SORTS = {
+    "mix": (_mix_key, False),
     "recent": (lambda e: e.get("added_at") or "", True),
     "title": (lambda e: (e.get("title") or "").lower(), False),
     "show": (lambda e: (e.get("title") or "").lower(), False),
@@ -1189,7 +1283,7 @@ GROUP_SORTS = {
 
 
 def _grouped_query(conn, clause: str, params: list, sort: str) -> list[dict]:
-    rows = [_item_out(r) for r in conn.execute(_sel(clause) + f" ORDER BY {SORTS.get(sort, SORTS['recent'])}", params)]
+    rows = [_item_out(r) for r in _rows(conn, _sel(clause) + f" ORDER BY {SORTS.get(sort, SORTS['recent'])}", params)]
     entries = _group(rows)
     key, rev = GROUP_SORTS.get(sort, GROUP_SORTS["recent"])
     entries.sort(key=key, reverse=rev)
@@ -1197,13 +1291,14 @@ def _grouped_query(conn, clause: str, params: list, sort: str) -> list[dict]:
 
 
 @router.get("/categories")
-def categories(kind: str = ""):
+@one_at_a_time
+def categories(kind: str = "", kids: str = ""):
     """The library's categories (types) with title counts, a few pictures, and their top genres."""
     kf = kind if kind in ("video", "audio") else ""
     out = []
     with _conn() as conn:
-        clause, params = _filter_sql(kind=kf)
-        rows = [_item_out(r) for r in conn.execute(_sel(clause) + " ORDER BY m.added_at DESC, m.id DESC", params)]
+        clause, params = _filter_sql(kind=kf, kids=kids)
+        rows = [_item_out(r) for r in _rows(conn, _sel(clause) + " ORDER BY m.added_at DESC, m.id DESC", params)]
     by_type: dict[str, list[dict]] = {}
     for r in rows:
         by_type.setdefault(r["type"], []).append(r)
@@ -1231,7 +1326,7 @@ def show_detail(name: str = Query(..., max_length=200), kind: str = ""):
     """One show: its seasons and episodes in order."""
     clause, params = _filter_sql(show=name, kind=kind if kind in ("video", "audio") else "")
     with _conn() as conn:
-        items = [_item_out(r) for r in conn.execute(_sel(clause), params)]
+        items = [_item_out(r) for r in _rows(conn, _sel(clause), params)]
     if not items:
         raise HTTPException(status_code=404, detail="That show isn't in the library.")
     items.sort(key=_ep_key)
@@ -1246,14 +1341,15 @@ def show_detail(name: str = Query(..., max_length=200), kind: str = ""):
 
 
 @router.get("/shelves")
-def shelves(kind: str = "", group: bool = False):
+@one_at_a_time
+def shelves(kind: str = "", group: bool = False, kids: str = ""):
     """The rows for the browse page: continue, recent, then one row per type and top genres."""
     out = []
     if group:
-        return {"shelves": _grouped_shelves(kind)}
+        return {"shelves": _grouped_shelves(kind, kids)}
     with _conn() as conn:
         def row(title: str, sql: str, params: list[Any], link: dict[str, str]) -> None:
-            items = [_item_out(r) for r in conn.execute(sql, params).fetchall()]
+            items = [_item_out(r) for r in _rows(conn, sql, params)]
             if items:
                 out.append({"title": title, "items": items, "link": link})
         sel = ("SELECT m.*, s.label AS source_label, COALESCE(s.online, 1) AS source_online "
@@ -1272,20 +1368,20 @@ def shelves(kind: str = "", group: bool = False):
 
 
 
-def _grouped_shelves(kind: str) -> list[dict]:
+def _grouped_shelves(kind: str, kids: str = "") -> list[dict]:
     """Recently added, then one row per category, each with shows and albums collapsed."""
     kf = kind if kind in ("video", "audio") else ""
-    clause, params = _filter_sql(kind=kf)
+    clause, params = _filter_sql(kind=kf, kids=kids)
     with _conn() as conn:
         entries = _grouped_query(conn, clause, params, "recent")
     out = []
     if entries:
-        out.append({"title": "Recently added", "items": entries[:20], "link": {"sort": "recent"}})
+        out.append({"title": "Recently added", "items": entries[:30], "link": {"sort": "recent"}})
     order: dict[str, int] = {}
     for e in entries:
         order[e["type"]] = order.get(e["type"], 0) + (e.get("count") or 1)
     for t in sorted(order, key=lambda k: -order[k]):
-        row = [e for e in entries if e["type"] == t][:20]
+        row = [e for e in entries if e["type"] == t][:30]
         out.append({"title": t, "items": row, "link": {"type": t}})
     return out
 
@@ -1346,6 +1442,33 @@ def update_item(item_id: int, payload: UpdateItemRequest):
         row = conn.execute("SELECT * FROM media_items WHERE id = ?", (item_id,)).fetchone()
         _fts_put(conn, item_id, dict(row))
     return {"item": _item_out(row)}
+
+
+class ShowKidsRequest(BaseModel):
+    show: str = Field(..., min_length=1, max_length=200)
+    kids: bool = True
+
+
+@router.post("/show/kids")
+def mark_show_kids(payload: ShowKidsRequest):
+    """Mark a whole show as for kids, or not: adds or removes the Kids genre on every
+    episode, so it joins the Kids shelf and the Kids TV mixes. Locked like any edit, so a rescan keeps it."""
+    n = 0
+    with _conn() as conn:
+        rows = conn.execute("SELECT * FROM media_items WHERE show = ? AND missing = 0", (payload.show,)).fetchall()
+        if not rows:
+            raise HTTPException(status_code=404, detail="That show isn't in the library.")
+        for r in rows:
+            g = [x for x in json.loads(r["genres"] or "[]") if x != "Kids"]
+            if payload.kids:
+                g = ["Kids"] + g
+            g = g[:8]
+            if g == json.loads(r["genres"] or "[]"):
+                continue
+            conn.execute("UPDATE media_items SET genres = ?, user_locked = 1 WHERE id = ?", (json.dumps(g), r["id"]))
+            _fts_put(conn, r["id"], dict(conn.execute("SELECT * FROM media_items WHERE id = ?", (r["id"],)).fetchone()))
+            n += 1
+    return {"ok": True, "show": payload.show, "kids": payload.kids, "items_updated": n}
 
 
 class RuleRequest(BaseModel):
@@ -1425,11 +1548,39 @@ def stream_item(item_id: int, request: Request):
     return core._ranged_file_response(p, request.headers.get("range"))
 
 
-@router.get("/thumb/{item_id}")
-def thumb(item_id: int):
-    cached = CACHE_DIR / "thumbs" / f"{item_id}.jpg"
+# Thumbnails are made with ffmpeg the first time they are asked for. A page can ask for a hundred at once, so only two
+# are made at a time (the others wait without holding up the rest of the server), and a video that gives no picture
+# is not tried again for a day.
+_THUMB_GATE: "asyncio.Semaphore | None" = None
+THUMB_RETRY_AFTER = 24 * 3600
+
+
+def _thumb_cached(cached: Path):
     if cached.is_file() and cached.stat().st_size > 0:
         return FileResponse(cached, headers={"Cache-Control": "private, max-age=86400"})
+    return None
+
+
+@router.get("/thumb/{item_id}")
+async def thumb(item_id: int):
+    global _THUMB_GATE
+    cached = CACHE_DIR / "thumbs" / f"{item_id}.jpg"
+    hit = _thumb_cached(cached)
+    if hit:
+        return hit
+    miss = cached.with_suffix(".none")
+    if miss.is_file() and time.time() - miss.stat().st_mtime < THUMB_RETRY_AFTER:
+        raise HTTPException(status_code=404, detail="No thumbnail for this item.")
+    if _THUMB_GATE is None:
+        _THUMB_GATE = asyncio.Semaphore(2)
+    async with _THUMB_GATE:
+        hit = _thumb_cached(cached)   # made while this one waited
+        if hit:
+            return hit
+        return await run_in_threadpool(_make_thumb, item_id, cached, miss)
+
+
+def _make_thumb(item_id: int, cached: Path, miss: Path):
     r, p = _item_path(item_id)
     if r.get("external_id"):
         try:
@@ -1452,9 +1603,15 @@ def thumb(item_id: int):
         subprocess.run(cmd, capture_output=True, timeout=30, creationflags=flags)
     except Exception:
         pass
-    if cached.is_file() and cached.stat().st_size > 0:
-        return FileResponse(cached, headers={"Cache-Control": "private, max-age=86400"})
+    hit = _thumb_cached(cached)
+    if hit:
+        miss.unlink(missing_ok=True)
+        return hit
     cached.unlink(missing_ok=True)
+    try:
+        miss.touch()
+    except OSError:
+        pass
     raise HTTPException(status_code=404, detail="No thumbnail for this item.")
 
 
@@ -1468,6 +1625,7 @@ class HubChannelRequest(BaseModel):
     show: str = ""
     artist: str = ""
     collection: str = ""
+    person: str = ""
 
 
 @router.get("/channels")
@@ -1479,7 +1637,8 @@ def get_hub_channels():
 
 @router.post("/channels", status_code=201)
 def add_hub_channel(payload: HubChannelRequest):
-    flt = {k: getattr(payload, k) for k in ("q", "type", "genre", "show", "artist", "collection") if getattr(payload, k)}
+    flt = {k: getattr(payload, k) for k in ("q", "type", "genre", "show", "artist", "collection", "person")
+           if getattr(payload, k)}
     with _conn() as conn:
         conn.execute("INSERT INTO hub_channels (name, filter, created_at) VALUES (?, ?, ?) "
                      "ON CONFLICT(name) DO UPDATE SET filter = excluded.filter",

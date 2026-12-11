@@ -34,7 +34,7 @@
   .btn.pri { background: var(--sage); border-color: var(--sage); color: #10140f; font-weight: 600; }
   .btn.sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
 
-  .layout { min-height: calc(100vh - 66px); max-width: 1500px; margin: 0 auto; }
+  .layout { min-height: calc(100vh - 66px); max-width: 1240px; margin: 0 auto; }
   aside { padding: 18px 16px; border-right: 1px solid var(--line); position: sticky; top: 66px; align-self: start;
           max-height: calc(100vh - 66px); overflow: auto; }
   aside h3 { font: 600 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 18px 6px 6px; }
@@ -48,6 +48,9 @@
   main { padding: 18px 24px 60px; min-width: 0; }
   .banner { padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
             display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .checks { margin: 22px 2px 0; color: var(--faint); font-size: 13px; line-height: 1.7; }
+  .checks summary { cursor: pointer; width: max-content; max-width: 100%; } .checks summary:hover { color: var(--muted); }
+  .checks[open] summary { margin-bottom: 6px; color: var(--muted); }
   .banner.warn { border-color: rgba(194,136,70,.5); }
   .crumbs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; color: var(--muted); }
   .chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 999px; background: var(--panel2);
@@ -125,6 +128,12 @@
   .matchrow input { flex: 1; min-width: 160px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); }
   .linkish { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; font-size: 13px; }
   .sec-h { font: 600 20px var(--serif); margin: 4px 0 12px; }
+  /* Videos: the For kids panel */
+  .kids { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius, 14px); padding: 16px 18px 6px; margin: 0 0 26px; }
+  .kids .shelf-head { flex-wrap: wrap; }
+  .kids .kacts { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+  .kids .hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .kidtag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--panel2); color: var(--accent, var(--amber)); border: 1px solid var(--line); vertical-align: middle; margin-left: 8px; font-family: var(--sans); font-weight: 500; }
   .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
   .cat { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer; padding: 0; text-align: left;
          aspect-ratio: 16/8; background: var(--panel2); color: var(--ink); transition: transform .12s, border-color .12s; }
@@ -137,6 +146,69 @@
   .cat .txt { position: absolute; left: 14px; right: 14px; bottom: 12px; }
   .cat .nm { font: 600 21px var(--serif); } .cat .ct { color: var(--muted); font-size: 13px; }
   .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
+  /* small category cards at the top; one opens in place below them */
+  .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .minis.small { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 8px; }
+  .minis.small.dec { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .minis.small .mini .nm { font-size: 15px; }
+  .mini { position: relative; height: 74px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; padding: 0;
+          text-align: left; background: var(--panel2); color: var(--ink); transition: transform .12s, border-color .12s; }
+  .minis.small .mini { height: 46px; }
+  .mini .pics { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; opacity: .5; }
+  .mini .pics.n1 { grid-template-columns: 1fr; grid-template-rows: 1fr; } .mini .pics.n2, .mini .pics.n3 { grid-template-rows: 1fr; }
+  .mini .pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mini .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(23,20,18,.92), rgba(23,20,18,.35)); }
+  .mini .txt { position: absolute; left: 11px; right: 8px; bottom: 8px; display: flex; flex-direction: column; }
+  .minis.small .mini .txt { flex-direction: row; align-items: baseline; gap: 6px; bottom: 50%; transform: translateY(50%); }
+  .mini .nm { font: 600 16px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mini .ct { color: var(--muted); font-size: 12px; }
+  .mini.txtonly .shade { background: none; }
+  .mini.kidscard { border-color: rgba(111,154,127,.6); } .mini.kidscard .nm { color: #bfe0c9; }
+  .mini:hover, .mini:focus-visible { transform: translateY(-2px); border-color: rgba(194,136,70,.6); }
+  .mini.on { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(194,136,70,.35); }
+  /* one line of categories at the top; what doesn't fit goes under More */
+  .catbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow: hidden; margin: 0 0 6px; padding: 2px; }
+  .cchip { flex: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 0 11px;
+           height: 30px; line-height: 28px; cursor: pointer; white-space: nowrap; font: 500 13px var(--sans); margin: 0; }
+  .cchip.more { color: var(--muted); display: inline-block; margin: 0; justify-content: normal; }
+  .cchip small { color: var(--faint); margin-left: 5px; font-size: 12px; }
+  .cchip:hover, .cchip:focus-visible { background: var(--panel2); border-color: rgba(194,136,70,.5); }
+  .cchip.on { color: var(--amber); border-color: var(--amber); background: var(--panel2); }
+  .cchip.kids { border-color: rgba(111,154,127,.6); color: #bfe0c9; }
+  .cchip.person { border-color: rgba(214,170,96,.6); color: #f0d9ae; }
+  .cchip.off { display: none; }
+  .catmenu { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .catmenu[hidden] { display: none; }
+  /* the home: a board of small category panels, each a handful of titles; one opens to the full width */
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin-top: 12px; }
+  .panel { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius, 14px); padding: 10px 12px 12px; min-width: 0; }
+  .panel.big { grid-column: 1 / -1; order: -1; padding: 14px 16px 14px; border-color: rgba(194,136,70,.45); }
+  .phead { display: flex; align-items: baseline; gap: 8px; width: 100%; background: none; border: 0; padding: 0 0 8px; color: var(--ink); cursor: pointer; text-align: left; }
+  .phead h3 { font: 600 17px var(--serif); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phead .count { color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .phead .chev { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; } .phead:hover .chev, .phead:focus-visible .chev { color: var(--amber); }
+  .panel.kidsp { border-color: rgba(111,154,127,.5); } .panel.kidsp .phead h3 { color: #bfe0c9; }
+  .panel.personp { border-color: rgba(214,170,96,.5); } .panel.personp .phead h3 { color: #f0d9ae; }
+  .pprog { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; flex-basis: 100%; }
+  .pprog .epbar { flex: 1; max-width: 320px; margin: 0; }
+  .card .epbar.cbar { max-width: none; margin: 0; border-radius: 0; }
+  .pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pgrid .card.grp .thumb { margin: 6px 6px 0 0; box-shadow: 3px -3px 0 -1px var(--panel2), 6px -6px 0 -2px rgba(45,40,36,.6); }
+  .pgrid .card .meta { padding: 5px 7px 7px; } .pgrid .card .meta .t { font-size: 12.5px; } .pgrid .card .meta .s { font-size: 11px; }
+  .pgrid .card .badge { display: none; } .pgrid:not(.grid) .card .meta .s { display: none; }
+  .xpand { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius, 14px); padding: 14px 16px 12px; margin: 8px 0 22px; }
+  .xhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .xhead h2 { font: 600 20px var(--serif); margin: 0; } .xhead .btn:first-of-type { margin-left: auto; }
+  .xpand .kacts { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  .pills.tight { margin-bottom: 12px; } .pills.tight .pill { padding: 4px 11px; font-size: 13px; }
+  /* compact cards: more on the screen */
+  .grid.compact { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .grid.compact .meta { padding: 7px 9px 9px; } .grid.compact .meta .t { font-size: 13.5px; } .grid.compact .meta .s { font-size: 12px; }
+  .grid .hid { display: none; }
+  .fold { margin-bottom: 14px; }
+  .fold-head { display: flex; align-items: baseline; gap: 10px; width: 100%; background: none; border: 0; padding: 4px 0 8px; color: var(--ink); cursor: pointer; text-align: left; }
+  .fold-head h2 { font: 600 19px var(--serif); margin: 0; } .fold-head .count { color: var(--faint); font-size: 13px; }
+  .fold-head .chev { margin-left: auto; color: var(--muted); font-size: 13px; } .fold-head:hover .chev { color: var(--amber); }
+  .foldmore { margin: 10px 0 4px; }
   .pill { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 13px; cursor: pointer; white-space: nowrap; }
   .pill small { color: var(--faint); margin-left: 4px; } .pill.on { background: var(--panel2); color: var(--amber); border-color: rgba(194,136,70,.5); }
   .pill:hover { background: var(--panel2); }
@@ -168,6 +240,9 @@
 
   @media (max-width: 760px) {
     .cats { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 44%; overflow-x: auto; scrollbar-width: none; gap: 10px; } .cat { aspect-ratio: 4/3; } .cat .nm { font-size: 17px; }
+    .board { grid-template-columns: 1fr; }
+    .minis { grid-template-columns: repeat(2, 1fr); } .minis.small { grid-template-columns: repeat(2, 1fr); } .minis.small.dec { grid-template-columns: repeat(4, 1fr); }
+    .grid.compact { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
     .pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
     .showhero { grid-template-columns: 1fr; } .showhero.hasposter { grid-template-columns: 112px 1fr; gap: 14px; align-items: start; } .showhero.hasposter .acts .btn { padding: 7px 10px; } .showhero h2 { font-size: 26px; }
     .ep { grid-template-columns: 112px 1fr; } .ep .d2 { display: none; }
@@ -184,7 +259,7 @@
   <nav class="seg" aria-label="Library section" id="libTabs"><a href="/library" data-tab="">Everything</a><a href="/library/music" data-tab="music">Music</a><a href="/library/videos" data-tab="video">Videos</a><a href="/library/photos" data-tab="photos">Photos</a><a href="/library/remote" data-tab="remote">TV remote</a></nav>
   <div class="search">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search titles, shows, artists, genres…" autocomplete="off" />
+    <input id="q" type="search" placeholder="Search titles, shows, artists, genres, decades (90s)…" autocomplete="off" />
   </div>
   <nav style="display:flex; gap:6px; margin-left:auto">
     <button class="btn" id="sourcesBtn" type="button">Drives &amp; folders</button>
@@ -226,7 +301,7 @@
   'use strict';
   const $ = (s, el) => (el || document).querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const state = { q: '', type: '', genre: '', show: '', artist: '', sort: 'recent', season: null, offset: 0, items: [], total: 0, allGenres: [], allTypes: [] };
+  const state = { q: '', type: '', genre: '', decade: '', show: '', artist: '', person: '', sort: 'recent', season: null, offset: 0, items: [], total: 0, allGenres: [], allTypes: [] };
 
   async function api(path, opts) {
     const o = Object.assign({ cache: 'no-store' }, opts || {});
@@ -254,8 +329,11 @@
   const KIND = location.pathname.startsWith('/library/videos') ? 'video' : '';
   document.querySelectorAll('#libTabs a').forEach(a => { const on = a.dataset.tab === KIND; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); });
   if (KIND) { document.title = 'MediaLab · Videos'; document.querySelector('header h1').textContent = 'Library'; }
-  const filtered = () => !!(state.q || state.type || state.genre || state.show || state.artist || state.all || state.sort !== 'recent');
-  const params = () => { const p = new URLSearchParams(); ['q', 'type', 'genre', 'show', 'artist', 'sort'].forEach(k => state[k] && p.set(k, state[k])); if (KIND) p.set('kind', KIND); return p; };
+  const filtered = () => !!(state.q || state.type || state.genre || state.decade || state.show || state.artist || state.person || state.all || state.sort !== 'recent');
+  const params = () => { const p = new URLSearchParams(); ['q', 'type', 'genre', 'decade', 'show', 'artist', 'person', 'sort'].forEach(k => state[k] && p.set(k, state[k])); if (KIND) p.set('kind', KIND);
+    const kids = kidsMode(); if (kids) p.set('kids', kids); return p; };
+  // Kids' shows and films have their own area: the Kids genre shows only them, other lists leave them out. A search finds everything.
+  const kidsMode = () => state.genre === 'Kids' ? 'only' : (state.q || state.show || state.artist || state.person || KIND === 'audio') ? '' : 'no';
 
   // ------------------------------------------------------------ cards
   function subtitle(it) {
@@ -296,7 +374,7 @@
 
   // ------------------------------------------------------------ views
   async function loadFacets() {
-    const p = new URLSearchParams(); if (state.q) p.set('q', state.q); if (state.type) p.set('type', state.type); if (KIND) p.set('kind', KIND);
+    const p = new URLSearchParams(); if (state.q) p.set('q', state.q); if (state.type) p.set('type', state.type); if (state.genre) p.set('genre', state.genre); if (state.decade) p.set('decade', state.decade); if (state.person) p.set('person', state.person); if (KIND) p.set('kind', KIND); if (kidsMode()) p.set('kids', kidsMode());
     const f = await api('/api/hub/facets?' + p);
     state.allGenres = f.all_genres; state.allTypes = f.all_types;
     return f;
@@ -305,44 +383,161 @@
   const shelf = (s, i) => `<section class="shelf"><div class="shelf-head"><h2>${esc(s.title)}</h2>
       <button class="btn sm" data-shelf="${i}" type="button">See all</button></div><div class="row">${s.items.map(entry).join('')}</div></section>`;
 
-  // Home: categories first, then genres, then rows with shows collapsed into one card each
+  // Home: every category on one line at the top (Kids, the types, the genre families). Under it, a board of small
+  // panels, one per category, each showing a handful of titles in a different order every day. Pressing a category
+  // (on the line or a panel's name) opens its panel to the full width: the genres or types in it, 48 titles and
+  // See all. Continue watching and the recent rows come after the categories. Kids' titles are only under Kids.
+  const KIDS_Q = KIND === 'audio' ? '' : '&kids=no';
+  const open = { card: null, pick: '' };
+  const home = { prev: {} };
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   async function loadHome() {
     $('#crumbs').innerHTML = '';
-    const [c, d] = await Promise.all([api('/api/hub/categories' + (KIND ? '?kind=' + KIND : '')), api('/api/hub/shelves?group=1' + (KIND ? '&kind=' + KIND : ''))]);
-    if (!d.shelves.length) {
+    const kq = KIND ? '?kind=' + KIND : '?';
+    // a person's category (David Attenborough): all their programmes, whatever the files are called (attenborough.py)
+    const personP = KIND === 'audio' ? Promise.resolve(null) : api('/api/hub/items?kind=video&group=1&limit=1&person=' + encodeURIComponent(PERSON)).catch(() => null);
+    const [c, d, fc, kc, pend, tvh] = await Promise.all([
+      api('/api/hub/categories' + kq + KIDS_Q), api('/api/hub/shelves?group=1' + (KIND ? '&kind=' + KIND : '') + KIDS_Q),
+      api('/api/hub/facets' + kq + KIDS_Q).catch(() => ({})),
+      KIND === 'audio' ? Promise.resolve({ categories: [] }) : api('/api/hub/categories?kind=video&kids=only').catch(() => ({ categories: [] })),
+      api('/api/video/pending').catch(() => ({ shows: [], films: [] })), api('/api/tv/home').catch(() => ({ rows: [] }))]);
+    if (!d.shelves.length && !kc.categories.length) {
       $('#content').innerHTML = `<div class="empty"><p>Your library is empty.</p><p><button class="btn pri" type="button" id="emptyAdd">Add a drive or folder</button></p></div>`;
       $('#emptyAdd').onclick = openSources; return;
     }
     d.shelves.forEach(s => remember(s.items));
-    const cats = c.categories.map(x => {
-      const bits = [x.shows ? `${x.shows} show${x.shows === 1 ? '' : 's'}` : '', x.albums ? `${x.albums} album${x.albums === 1 ? '' : 's'}` : '',
-        `${x.items} item${x.items === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
-      return `<button class="cat" data-go='${esc(JSON.stringify({ type: x.name }))}' type="button">${pics(x.pictures)}<span class="shade"></span>
-        <span class="txt"><div class="nm">${esc(x.name)}</div><div class="ct">${bits}</div></span></button>`;
-    }).join('');
+    home.cats = c; home.fc = fc; home.kids = kc; home.prev = {};
+    const kidsN = kc.categories.reduce((n, x) => n + x.titles, 0);
+    // the categories: Kids, each type, each family (a family that is only one type, like Documentary, is left to the type)
     const typeNames = new Set(c.categories.map(x => x.name));
-    const genres = c.genres.filter(g => !typeNames.has(g.name)).slice(0, 18).map(g => `<button class="pill" data-go='${esc(JSON.stringify({ genre: g.name }))}' type="button">${esc(g.name)}<small>${g.n}</small></button>`).join('');
-    const pend = await api('/api/video/pending').catch(() => ({ shows: [], films: [] }));
-    const check = pend.shows.length + pend.films.length ? `<div class="banner"><span style="flex:1">${pend.shows.length + pend.films.length} need${pend.shows.length + pend.films.length === 1 ? 's' : ''} a quick check, so the right details are used:
+    const cats = [];
+    if (KIND !== 'audio' && kidsN) cats.push({ key: 'kids', name: 'Kids', n: kidsN, cls: 'kids' });
+    const pc = await personP;
+    if (pc && pc.total) cats.push({ key: 'person:' + PERSON, name: PERSON, n: pc.total, cls: 'person' });
+    // the main types first, then the families (biggest first), then the small types and Other video
+    const minor = x => x.titles < 20 || /^Other/.test(x.name);
+    c.categories.filter(x => !minor(x)).forEach(x => cats.push({ key: 'type:' + x.name, name: x.name, n: x.titles }));
+    (fc.families || []).filter(g => g.name !== 'Other' && g.name !== 'Kids' && !typeNames.has(g.name)).sort((a, b) => b.n - a.n).forEach(g => cats.push({ key: 'genre:' + g.name, name: g.name, n: g.n }));
+    c.categories.filter(minor).forEach(x => cats.push({ key: 'type:' + x.name, name: x.name, n: x.titles }));
+    home.list = cats;
+    // titles whose online details weren't a clear match: a quiet fold at the bottom, not a banner at the top
+    const nCheck = pend.shows.length + pend.films.length;
+    const check = nCheck ? `<details class="checks"><summary>${nCheck} title${nCheck === 1 ? '' : 's'} could use a quick check of their details ›</summary><span>
       ${pend.shows.map(x => `<button class="linkish" data-show="${esc(x.name)}" type="button" style="font-size:inherit; color:var(--ink)">${esc(x.name)}</button>`).join(', ')}${pend.shows.length && pend.films.length ? ', ' : ''}
-      ${pend.films.map(x => `<button class="linkish" data-openitem="${x.item_id}" type="button" style="font-size:inherit; color:var(--ink)">${esc(x.item_title)}</button>`).join(', ')}</span></div>` : '';
-    const tvh = await api('/api/tv/home').catch(() => ({ rows: [] }));
+      ${pend.films.map(x => `<button class="linkish" data-openitem="${x.item_id}" type="button" style="font-size:inherit; color:var(--ink)">${esc(x.item_title)}</button>`).join(', ')}</span></details>` : '';
+    // after the categories: what you're part-way through and what's new, as panels like the rest
     const cw = (tvh.rows || []).find(r => r.title === 'Continue watching');
-    if (cw) remember(cw.items);
-    const cont = cw && cw.items.length ? `<section class="shelf"><div class="shelf-head"><h2>Continue watching</h2></div><div class="row">${cw.items.map(e => {
-        const sub = e.next_up ? 'Next episode' : e.position > 30 ? Math.round(e.position / 60) + ' of ' + Math.round((e.duration || 0) / 60) + ' min watched' : '';
-        return card(e).replace('<div class="meta">', (e.position > 30 && e.duration ? `<div class="epbar" style="max-width:none; margin:0; border-radius:0"><i style="width:${Math.min(100, e.position / e.duration * 100)}%"></i></div>` : '') + '<div class="meta">')
-          .replace(/<div class="s">[^<]*<\/div>/, `<div class="s">${esc([e.show, e.season != null ? 'S' + e.season + ' E' + e.episode : '', sub].filter(Boolean).join(' · '))}</div>`)
-          .replace('class="card"', 'class="card" data-cont="1"');
-      }).join('')}</div></section>` : '';
     const rd = null;
-    if (rd) remember(rd.items);
-    const recent = rd && rd.items.length && KIND !== 'audio' ? `<section class="shelf"><div class="shelf-head"><h2>Recently added</h2></div><div class="row">${rd.items.map(card).join('')}</div></section>` : '';
-    $('#content').innerHTML = `${check}${cont}${recent}<h2 class="sec-h">Categories</h2><div class="cats">${cats}</div>
-      ${genres ? `<div class="pills" aria-label="Genres">${genres}</div>` : ''}
-      ${d.shelves.map(shelf).join('')}`;
-    $('#content').querySelectorAll('[data-shelf]').forEach(b => b.onclick = () => go(Object.assign({ all: '1' }, d.shelves[+b.dataset.shelf].link)));
+    const extra = [];
+    if (cw && cw.items.length) { remember(cw.items); extra.push({ key: 'x:cw', name: 'Continue watching', items: cw.items, cont: true }); }
+    d.shelves.filter(s => s.title === 'Recently added').forEach(s => extra.push({ key: 'x:ra', name: 'Recently added', items: s.items, go: Object.assign({ all: '1' }, s.link) }));
+    home.extra = extra;
+    const chip = x => `<button class="cchip ${x.cls || ''} ${open.card === x.key ? 'on' : ''}" data-mini="${esc(x.key)}" type="button" title="${x.n} title${x.n === 1 ? '' : 's'}">${esc(x.name)}</button>`;
+    const panel = x => `<section class="panel ${x.cls === 'kids' ? 'kidsp' : x.cls === 'person' ? 'personp' : ''}" data-panel="${esc(x.key)}"><button class="phead" data-mini="${esc(x.key)}" type="button" aria-expanded="false">
+        <h3>${esc(x.name)}</h3><span class="count">${x.items ? x.items.length : x.n}</span><span class="chev">Open ▾</span></button>
+        <div class="pgrid">${x.items ? x.items.slice(0, 6).map(e => x.cont ? contCard(e) : entry(e)).join('') : ''}</div></section>`;
+    $('#content').innerHTML = `
+      <div class="catbar" id="catbar" aria-label="Categories">${cats.map(chip).join('')}<button class="cchip more" id="catmore" type="button" aria-expanded="false">More ▾</button></div>
+      <div class="catmenu" id="catmenu" hidden></div>
+      <div class="board" id="board">${cats.map(panel).join('')}${extra.map(panel).join('')}</div>${check}`;
+    fitBar();
+    extra.forEach(x => home.prev[x.key] = document.querySelector(`[data-panel="${CSS.escape(x.key)}"] .pgrid`).innerHTML);
+    // fill the category panels, a few at a time
+    const todo = cats.slice();
+    const worker = async () => { for (let x; (x = todo.shift());) await fillPanel(x).catch(() => {}); };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (open.card) expand(open.card, true);
   }
+  function catQuery(key, pick) {
+    const [kind, ...rest] = key.split(':'), val = rest.join(':');
+    const base = { kids: { genre: 'Kids' }, type: { type: val }, genre: { genre: val }, person: { person: val } }[kind] || {};
+    const [pk, pv] = pick ? pick.split('\u0001') : ['', ''];
+    const go = Object.assign({}, base, pk ? { [pk]: pv } : {});
+    const q = new URLSearchParams(go);
+    q.set('group', '1'); q.set('kids', kind === 'kids' ? 'only' : (KIND === 'audio' || kind === 'person' ? '' : 'no')); if (KIND) q.set('kind', KIND);
+    if (kind === 'kids' || kind === 'person') q.set('kind', 'video');
+    return { kind, val, go, q, pk, pv };
+  }
+  async function fillPanel(x) {
+    const { q } = catQuery(x.key, '');
+    q.set('limit', '6'); q.set('sort', 'mix');
+    const r = await api('/api/hub/items?' + q); remember(r.items);
+    const g = document.querySelector(`[data-panel="${CSS.escape(x.key)}"] .pgrid`); if (!g) return;
+    home.prev[x.key] = r.items.map(entry).join('') || '<div class="muted small">Nothing here yet.</div>';
+    if (open.card !== x.key) g.innerHTML = home.prev[x.key];
+  }
+  // keep the categories on one line: whatever doesn't fit moves under More
+  function fitBar() {
+    const bar = $('#catbar'), more = $('#catmore'), menu = $('#catmenu'); if (!bar) return;
+    const chips = Array.from(bar.querySelectorAll('.cchip:not(.more)'));
+    chips.forEach(c => c.classList.remove('off')); more.classList.add('off'); more.textContent = 'More (00) ▾'; bar.scrollLeft = 0;
+    const fits = () => bar.scrollWidth <= bar.clientWidth + 1;
+    if (!fits()) { more.classList.remove('off'); for (let i = chips.length - 1; i > 0 && !fits(); i--) chips[i].classList.add('off'); }
+    const hidden = chips.filter(c => c.classList.contains('off'));
+    more.textContent = hidden.length ? `More (${hidden.length}) ▾` : 'More ▾';
+    bar.scrollLeft = 0;
+    menu.innerHTML = hidden.map(c => c.outerHTML.replace(' off', '')).join('');
+    if (!hidden.length) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); }
+  }
+  window.addEventListener('resize', () => { clearTimeout(home.rt); home.rt = setTimeout(fitBar, 200); });
+  function contCard(e) {
+    const sub = e.next_up ? 'Next episode' : e.position > 30 ? Math.round(e.position / 60) + ' of ' + Math.round((e.duration || 0) / 60) + ' min watched' : '';
+    return card(e).replace('<div class="meta">', (e.position > 30 && e.duration ? `<div class="epbar" style="max-width:none; margin:0; border-radius:0"><i style="width:${Math.min(100, e.position / e.duration * 100)}%"></i></div>` : '') + '<div class="meta">')
+      .replace(/<div class="s">[^<]*<\/div>/, `<div class="s">${esc([e.show, e.season != null ? 'S' + e.season + ' E' + e.episode : '', sub].filter(Boolean).join(' · '))}</div>`)
+      .replace('class="card"', 'class="card" data-cont="1"');
+  }
+  function closePanel(key) {
+    const p = document.querySelector(`[data-panel="${CSS.escape(key)}"]`); if (!p) return;
+    p.classList.remove('big'); p.querySelector('.phead .chev').textContent = 'Open ▾'; p.querySelector('.phead').setAttribute('aria-expanded', 'false');
+    p.querySelectorAll('.xbits').forEach(n => n.remove());
+    const g = p.querySelector('.pgrid'); g.className = 'pgrid'; g.innerHTML = home.prev[key] || '';
+  }
+  // a category, opened in place to the full width: ways to narrow it down, 48 titles, the full page
+  async function expand(key, keep) {
+    if (!$('#board')) return;
+    if (!keep && open.card === key) { closePanel(key); open.card = null; open.pick = ''; markMinis(); return; }
+    if (open.card && open.card !== key) closePanel(open.card);
+    if (!keep || open.card !== key) open.pick = keep ? open.pick : '';
+    open.card = key; markMinis();
+    $('#catmenu').hidden = true;
+    const p = document.querySelector(`[data-panel="${CSS.escape(key)}"]`); if (!p) return;
+    p.classList.add('big'); p.querySelector('.phead .chev').textContent = 'Close ▴'; p.querySelector('.phead').setAttribute('aria-expanded', 'true');
+    p.querySelectorAll('.xbits').forEach(n => n.remove());
+    const g = p.querySelector('.pgrid');
+    const ex = (home.extra || []).find(x => x.key === key);
+    if (ex) {   // Continue watching / Recently added / Recently downloaded: everything in it
+      g.className = 'pgrid grid compact';
+      g.innerHTML = ex.items.map(e => ex.cont ? contCard(e) : entry(e)).join('');
+      if (ex.go || ex.link) g.insertAdjacentHTML('afterend', `<div class="foldmore xbits">${ex.link ? `<a class="btn sm" href="${esc(ex.link)}">Open Downloads ›</a>` : `<button class="btn sm" data-go='${esc(JSON.stringify(ex.go))}' type="button">Everything in ${esc(ex.name)} ›</button>`}</div>`);
+      if (!keep) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+    const { kind, val, go, q, pk, pv } = catQuery(key, open.pick);
+    q.set('limit', '48'); q.set('sort', kind === 'kids' || kind === 'person' ? 'title' : 'recent');
+    // ways to narrow it down: the genres in a type, the genres in a family, the types in Kids
+    let picks = [];
+    if (kind === 'type') picks = ((home.cats.categories.find(x => x.name === val) || {}).genres || []).map(g => ['genre', g.name, g.n]);
+    else if (kind === 'genre') { const f = (home.fc.families || []).find(x => x.name === val); picks = f && f.genres.length > 1 ? f.genres.map(g => ['genre', g, '']) : []; }
+    else if (kind === 'kids') picks = home.kids.categories.map(x => ['type', x.name, x.titles]);
+    g.insertAdjacentHTML('beforebegin', `<div class="xbits xhead"><span class="muted small" id="xcount"></span>
+        <button class="btn sm" data-go='${esc(JSON.stringify(go))}' type="button">Open full page ›</button></div>
+      ${kind === 'kids' ? `<div class="kacts xbits">${kidsButtons()}</div>` : ''}
+      ${kind === 'person' ? `<div class="kacts xbits">${personButtons(val)}</div>` : ''}
+      ${picks.length ? `<div class="pills tight xbits"><button class="pill ${pk ? '' : 'on'}" data-xpick="" type="button">All</button>${picks.slice(0, 24).map(x =>
+        `<button class="pill ${pk === x[0] && pv === x[1] ? 'on' : ''}" data-xpick="${esc(x[0] + '\u0001' + x[1])}" type="button">${esc(x[1])}${x[2] !== '' ? `<small>${x[2]}</small>` : ''}</button>`).join('')}</div>` : ''}`);
+    g.className = 'pgrid grid compact'; g.innerHTML = '<div class="muted small">Loading…</div>';
+    if (!keep) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    try {
+      const r = await api('/api/hub/items?' + q);
+      remember(r.items);
+      if (open.card !== key) return;
+      $('#xcount').textContent = plural(r.total, 'title');
+      g.innerHTML = r.items.map(entry).join('') || '<div class="muted small">Nothing here.</div>';
+      if (kind === 'person') personProgress(val, p);
+      if (r.total > r.items.length) g.insertAdjacentHTML('afterend', `<div class="foldmore xbits"><button class="btn sm" data-go='${esc(JSON.stringify(go))}' type="button">See all ${r.total} ›</button></div>`);
+    } catch (e) { g.innerHTML = `<div class="muted small">${esc(e.message)}</div>`; }
+  }
+  function markMinis() { document.querySelectorAll('.cchip[data-mini]').forEach(b => b.classList.toggle('on', b.dataset.mini === open.card)); }
 
   // A category, genre or search: shows, albums and single titles in one grid
   async function loadGrid(append) {
@@ -351,23 +546,28 @@
     const [d, f] = await Promise.all([api('/api/hub/items?' + p), append ? Promise.resolve(null) : loadFacets()]);
     remember(d.items);
     state.items = append ? state.items.concat(d.items) : d.items; state.total = d.total;
-    const title = state.q ? `“${esc(state.q)}”` : esc(state.type || state.genre || state.artist || (KIND ? 'All videos' : 'Everything'));
+    const title = state.q ? `“${esc(state.q)}”` : esc(state.type || state.genre || state.artist || state.person || (state.decade ? state.decade + 's' : '') || (KIND ? 'All videos' : 'Everything'));
     const sub = [];
     if (f) {
       // inside a category: its genres; inside a genre: the categories it spans
       const list = state.type ? f.genres.filter(g => g.name !== state.type && !(f.all_types || []).includes(g.name)).map(g => ['genre', g.name, g.n]) : f.types.map(t => ['type', t.name, t.n]);
       if (state.type && state.genre) sub.push(`<button class="pill on" data-go='${esc(JSON.stringify({ type: state.type }))}' type="button">${esc(state.genre)} ✕</button>`);
-      list.filter(x => state[x[0]] !== x[1]).slice(0, 16).forEach(x => sub.push(`<button class="pill" data-go='${esc(JSON.stringify(Object.assign({}, { q: state.q, type: state.type, genre: state.genre }, { [x[0]]: x[1] })))}' type="button">${esc(x[1])}<small>${x[2]}</small></button>`));
+      if (state.genre && !state.type) f.genres.filter(g => g.name !== state.genre).slice(0, 12).forEach(g => list.push(['genre', g.name, g.n]));
+      if (state.decade) sub.push(`<button class="pill on" data-go='${esc(JSON.stringify({ q: state.q, type: state.type, genre: state.genre }))}' type="button">${esc(state.decade)}s ✕</button>`);
+      list.filter(x => state[x[0]] !== x[1]).slice(0, 28).forEach(x => sub.push(`<button class="pill" data-go='${esc(JSON.stringify(Object.assign({}, { q: state.q, type: state.type, genre: state.genre, decade: state.decade }, { [x[0]]: x[1] })))}' type="button">${esc(x[3] || x[1])}<small>${x[2]}</small></button>`));
     }
     const sorts = [['recent', 'Recently added'], ['title', 'A–Z'], ['year', 'Year'], ['longest', 'Longest']];
     if (!append) $('#crumbs').innerHTML = `<div style="width:100%">
       <button class="back" data-go='{}' type="button">← Library</button>
-      <div class="vhead"><h2>${title}${state.type && state.genre ? ' · ' + esc(state.genre) : ''}</h2><span class="count">${d.total} title${d.total === 1 ? '' : 's'}</span>
+      <div class="vhead"><h2>${title}${state.type && state.genre ? ' · ' + esc(state.genre) : ''}${state.decade && (state.type || state.genre || state.q) ? ' · ' + esc(state.decade) + 's' : ''}</h2><span class="count">${d.total} title${d.total === 1 ? '' : 's'}</span>
         <select id="sort" aria-label="Sort">${sorts.map(o => `<option value="${o[0]}" ${state.sort === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
+      ${state.genre === 'Kids' && !state.q ? `<div class="kids" style="padding-bottom:4px; margin-bottom:16px"><div class="kacts">${kidsButtons()}</div></div>` : ''}
+      ${state.person && !state.q ? `<div class="kids" style="padding-bottom:4px; margin-bottom:16px"><div class="kacts">${personButtons(state.person)}</div></div>` : ''}
       ${sub.length ? `<div class="pills" style="margin-bottom:16px">${sub.join('')}</div>` : ''}</div>`;
     $('#content').innerHTML = state.items.length
       ? `<div class="grid">${state.items.map(entry).join('')}</div>${state.items.length < state.total ? '<div class="more"><button class="btn" id="moreBtn" type="button">Show more</button></div>' : ''}`
       : `<div class="empty">Nothing matches ${title}.</div>`;
+    if (state.person) personProgress(state.person, document);
     const more = $('#moreBtn'); if (more) more.onclick = () => { state.offset += 60; loadGrid(true); };
     $('#sort').onchange = () => go(Object.assign({}, state, { sort: $('#sort').value }), true);
   }
@@ -411,6 +611,7 @@
     const seen = x => x.items.filter(i => i.watched).length;
     const tabs = d.seasons.length > 1 ? `<nav class="seg" style="margin-bottom:12px; flex-wrap:wrap">${d.seasons.map(x => `<a href="#" data-season="${x.season}" class="${x === cur ? 'on' : ''}">${x.season == null ? 'Other' : 'Season ' + x.season} <small class="muted">${seen(x) === x.items.length ? '✓' : seen(x) + '/' + x.items.length}</small></a>`).join('')}</nav>` : '';
     const watchedAll = all.filter(i => i.watched).length;
+    const isKids = all.filter(i => (i.genres || []).includes('Kids')).length * 2 >= all.length;
     const epNo = it => it.season != null && it.episode != null ? `S${it.season} · E${it.episode}` : it.episode != null ? `Part ${it.episode}` : '';
     const clock = t => { t = Math.round(t || 0); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
     const part = nxt && !nxt.watched && nxt.position > 30;
@@ -427,14 +628,17 @@
     $('#content').innerHTML = `${picker}${prompt}<section class="showhero ${info.poster_url ? 'hasposter' : ''}">
         <div class="thumb ${info.poster_url ? 'poster' : ''}">${info.poster_url ? `<img src="${esc(info.poster_url)}" alt="" style="object-fit:cover">`
           : `<span class="glyph">${esc(state.show[0])}</span><img src="${esc(all[0].thumb_url)}" alt="" onerror="this.remove()">`}</div>
-        <div><h2>${esc(state.show)}</h2>
+        <div><h2>${esc(state.show)}${isKids ? '<span class="kidtag">Kids</span>' : ''}</h2>
           <div class="muted">${esc([sm.type, info.year, `${d.count} ${unit}${d.count === 1 ? '' : 's'}`,
             named && d.seasons.length > 1 ? `${d.seasons.filter(x => x.season != null).length} seasons` : '', fmtDur(sm.duration)].filter(Boolean).join(' · '))}</div>
           ${info.summary ? `<p class="about" id="about" title="Show all">${esc(info.summary)}</p>` : ''}${credit}
           ${(sm.genres || []).length ? `<div class="pills" style="margin:10px 0 0">${sm.genres.map(g => `<button class="pill" data-go='${esc(JSON.stringify({ genre: g }))}' type="button">${esc(g)}</button>`).join('')}</div>` : ''}
           <div class="acts">${d.started && nxt ? `<button class="btn pri" data-id="${nxt.id}" type="button">▶ Continue ${esc(epNo(nxt) || '')}</button>
               <button class="btn" data-id="${all[0].id}" data-fromstart="1" type="button">Play from the start</button>`
-            : `<button class="btn pri" data-id="${all[0].id}" data-fromstart="1" type="button">▶ Play from the start</button>`}</div></div></section>
+            : `<button class="btn pri" data-id="${all[0].id}" data-fromstart="1" type="button">▶ Play from the start</button>`}
+            ${all.length > 1 ? '<button class="btn" id="shufShow" type="button">Shuffle</button>' : ''}
+            <button class="btn" id="tvShow" type="button" title="Play it on the TV, carrying on through the episodes">Play on the TV</button>
+            <button class="btn" id="kidsShow" type="button" title="${isKids ? 'Take it out of the kids playlist and the For kids shelf' : 'Add it to the kids playlist and the For kids shelf'}">${isKids ? 'Not a kids\' show' : 'Mark as a kids\' show'}</button></div></div></section>
       ${tabs}
       <div class="eps">${cur.items.map(it => `<button class="ep" data-id="${it.id}" type="button">
         <div class="thumb"><span class="glyph">${esc((it.title || '?')[0])}</span><img loading="lazy" src="${esc(it.thumb_url)}" alt="" onerror="this.remove()">${!it.online ? '<span class="badge l">offline</span>' : ''}</div>
@@ -451,6 +655,12 @@
       if (r.status === 'matched') { toast(`Matched: ${r.items_updated} episode${r.items_updated === 1 ? '' : 's'} updated`); return go({ show: r.title, type: state.type, genre: state.genre }, true); }
       toast('Left as it is'); loadShow();
     });
+    const sh = $('#shufShow'); if (sh) sh.onclick = () => playList(shuffled(all), 'Shuffling ' + state.show);
+    $('#tvShow').onclick = () => { const from = all.indexOf(nxt); onTv({ item_ids: all.map(x => x.id).slice(0, 500), start: Math.max(0, from) }, state.show); };
+    $('#kidsShow').onclick = async () => {
+      try { const r = await api('/api/hub/show/kids', { method: 'POST', body: { show: state.show, kids: !isKids } });
+        toast(r.kids ? `${state.show} is in the kids playlist now` : `${state.show} is out of the kids playlist`); loadShow(); } catch (e) { toast(e.message); }
+    };
   }
 
   async function refresh() {
@@ -463,18 +673,60 @@
 
   // Each view has its own address, so the browser's Back button steps back through them
   function go(next, replace) {
-    Object.assign(state, { q: '', type: '', genre: '', show: '', artist: '', all: '', sort: 'recent', season: null }, next || {});
+    Object.assign(state, { q: '', type: '', genre: '', decade: '', show: '', artist: '', person: '', all: '', sort: 'recent', season: null }, next || {});
     $('#q').value = state.q || '';
-    const p = new URLSearchParams(); ['q', 'type', 'genre', 'show', 'artist', 'all'].forEach(k => state[k] && p.set(k, state[k])); if (state.sort !== 'recent') p.set('sort', state.sort);
+    const p = new URLSearchParams(); ['q', 'type', 'genre', 'decade', 'show', 'artist', 'person', 'all'].forEach(k => state[k] && p.set(k, state[k])); if (state.sort !== 'recent') p.set('sort', state.sort);
     const url = location.pathname + (p.toString() ? '?' + p : '');
     if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
     window.scrollTo(0, 0); return refresh();
   }
   window.addEventListener('popstate', () => {
     const qp2 = new URLSearchParams(location.search);
-    Object.assign(state, { season: null }); ['q', 'type', 'genre', 'show', 'artist', 'all'].forEach(k => state[k] = qp2.get(k) || ''); state.sort = qp2.get('sort') || 'recent';
+    Object.assign(state, { season: null }); ['q', 'type', 'genre', 'decade', 'show', 'artist', 'person', 'all'].forEach(k => state[k] = qp2.get(k) || ''); state.sort = qp2.get('sort') || 'recent';
     $('#q').value = state.q; refresh();
   });
+
+  // ------------------------------------------------------------ kids: playlists here or on the TV
+  // A show is "for kids" when its episodes carry the Kids genre (found from names like Bluey or Peppa, or set with
+  // "Mark as a kids' show"). The playlists are the TV's own mixes (/api/tv/mix), so the Library, the TV view and the
+  // phone remote all play the same thing: shows mixed together, each show's episodes in order, unwatched first.
+  const KIDS = { all: 'genre:Kids', bedtime: 'genre:Kids+bedtime' };
+  const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function playList(items, label) {
+    items = items.filter(x => x.online !== false);
+    if (!items.length) return toast('Nothing there can play right now (its drive may be unplugged)');
+    remember(items); const ids = items.map(x => x.id);
+    if (label) toast(`${label}: ${ids.length} video${ids.length === 1 ? '' : 's'}`);
+    openItem(ids[0], true, { ids, i: 0 });
+  }
+  async function playMix(key, label, shuffle) {
+    try { const d = await api('/api/tv/mix?key=' + encodeURIComponent(key)); playList(shuffle ? shuffled(d.items) : d.items, label); }
+    catch (e) { toast(e.message); }
+  }
+  // Send to the TV: the TV view (/tv) on another screen gets it as its queue, as if the phone remote had sent it
+  async function onTv(body, label) {
+    try {
+      const st = await api('/api/tv/remote/state'), me = window.MediaLabRemoteClient && MediaLabRemoteClient.id;
+      const tvs = (st.tvs || []).filter(t => t.id !== me), tv = tvs.find(t => t.kind === 'tv') || tvs[0];
+      if (!tv) return toast('Open MediaLab on the TV first, then try again');
+      const r = await api('/api/tv/remote/command', { method: 'POST', body: Object.assign({ action: 'queue', tv_id: tv.id, where: 'now', label: label || '' }, body) });
+      toast(`Playing ${label || ''} on ${r.tv} (${r.count} video${r.count === 1 ? '' : 's'})`.replace('  ', ' '));
+    } catch (e) { toast(e.message); }
+  }
+  const kidsButtons = () => `<button class="btn pri" data-kmix="all" type="button">▶ Play kids playlist</button>
+      <button class="btn" data-kmix="all" data-shuffle="1" type="button">Shuffle</button>
+      <button class="btn" data-kmix="bedtime" type="button" title="Short episodes, about half an hour, then it stops">Bedtime (30 min)</button>
+      <button class="btn" data-kmix="all" data-tv="1" type="button" title="Play the kids playlist on the TV">Play on the TV</button>`;
+  async function kidsPanel() {
+    const d = await api('/api/hub/items?kind=video&genre=Kids&group=1&sort=title&limit=40').catch(() => ({ items: [], total: 0 }));
+    remember(d.items);
+    if (!d.items.length) return `<section class="kids"><div class="shelf-head"><h2>For kids</h2></div>
+      <p class="hint">No kids' shows yet. Open a show and choose <strong>Mark as a kids' show</strong>, and a kids playlist appears here.</p></section>`;
+    return `<section class="kids"><div class="shelf-head"><h2>For kids</h2><span class="muted small">${d.total} title${d.total === 1 ? '' : 's'}</span>
+        <button class="btn sm" data-go='${esc(JSON.stringify({ genre: 'Kids' }))}' type="button">See all</button></div>
+      <div class="kacts">${kidsButtons()}</div>
+      <div class="row">${d.items.map(entry).join('')}</div></section>`;
+  }
 
   // ------------------------------------------------------------ item dialog
   function openItem(id, play, queue) {
@@ -496,12 +748,13 @@
       ${it.original_title && it.original_title !== it.title ? `<p class="muted small" style="margin:2px 0 0">Original name: ${esc(it.original_title)}</p>` : ''}
       <div class="fields">
         <label for="fTitle" title="Change it to override the cleaned-up title">Title</label><input id="fTitle" value="${esc(it.title)}">
+        <label for="fYear">Year</label><input id="fYear" type="number" min="1880" max="2100" placeholder="e.g. 1980" value="${it.year || ''}" style="max-width:120px">
         <label for="fType">Type</label><select id="fType">${state.allTypes.map(t => `<option ${t === it.type ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
         <label for="fShow">${it.kind === 'audio' ? 'Album / show' : 'Show / series'}</label><input id="fShow" value="${esc(it.show || (it.kind === 'audio' ? it.album : '') || '')}">
         <span>Genres</span><div class="genre-picks" id="fGenres">${genres.map(g => `<label><input type="checkbox" value="${esc(g)}" ${(it.genres || []).includes(g) ? 'checked' : ''}>${esc(g)}</label>`).join('')}
           <input id="fNewGenre" placeholder="+ new genre" style="width:130px; padding:3px 9px; border-radius:999px"></div>
       </div>
-      ${it.type === 'Film' && !it.external_id ? '<div id="filmBox" style="margin-top:14px"></div>' : ''}
+      ${it.kind === 'video' && !it.external_id && (!it.show || it.type === 'Film') ? '<div id="filmBox" style="margin-top:14px"></div>' : ''}
       <div style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap">
         ${it.online && it.kind === 'video' ? `<button class="btn" id="fsItem" type="button">Full screen</button>` : ''}
         
@@ -515,7 +768,7 @@
     const picked = () => { const g = [...$('#fGenres').querySelectorAll('input[type=checkbox]:checked')].map(x => x.value);
       const n = $('#fNewGenre').value.trim(); if (n) g.push(n); return g; };
     $('#saveItem').onclick = async () => {
-      try { const r = await api('/api/hub/items/' + it.id, { method: 'PATCH', body: { title: $('#fTitle').value, type: $('#fType').value, show: $('#fShow').value, genres: picked() } });
+      try { const r = await api('/api/hub/items/' + it.id, { method: 'PATCH', body: Object.assign({ title: $('#fTitle').value, type: $('#fType').value, show: $('#fShow').value, genres: picked() }, $('#fYear').value ? { year: +$('#fYear').value } : {}) });
         cache.set(it.id, Object.assign(it, r.item)); toast('Saved'); $('#itemDlg').close(); refresh(); } catch (e) { toast(e.message); }
     };
     const sf = $('#saveFolder'); if (sf) sf.onclick = async () => {
@@ -581,7 +834,7 @@
     if (!f.tmdb) { box.innerHTML = '<p class="muted small" style="margin:0">Film posters and details come from TMDB: add your free key in <a href="/settings#video" style="color:inherit">Settings → TV and films</a>.</p>'; return; }
     if (f.status === 'pending') box.innerHTML = pickerBox('Which film is this?', f.candidates || [], it.title);
     else box.innerHTML = `<p class="muted small" style="margin:0">${f.status === 'matched' ? `${esc(f.summary || '')} <br>Details from TMDB · ` : f.status === 'skipped' ? 'Left as it is · ' : ''}
-      <button class="linkish" id="findFilm" type="button">${f.status === 'matched' ? 'Wrong film?' : 'Find film details online'}</button></p>`;
+      <button class="linkish" id="findFilm" type="button">${f.status === 'matched' ? 'Wrong film?' : 'Find its details online (TMDB)'}</button></p>`;
     const ff = $('#findFilm'); if (ff) ff.onclick = async () => { try { const r = await api('/api/video/film', { method: 'POST', body: { item_id: it.id, search: it.title } }); drawFilm(it, r.candidates); } catch (e) { toast(e.message); } };
     const mb = box.querySelector('.match'); if (mb) wirePicker(mb, f.candidates || [], body => api('/api/video/film', { method: 'POST', body: Object.assign({ item_id: it.id }, body) }), r => {
       if (r.search) return drawFilm(it, r.search);
@@ -627,6 +880,30 @@
     try { await api('/api/hub/sources', { method: 'POST', body: { path, label } }); toast('Added; scanning now'); renderSources(); }
     catch (e) { toast(e.message); }
   }
+  // ------------------------------------------------------------ a person's category: everything of theirs, played through
+  // "Play all" goes programme by programme (oldest first, episodes in order) from the first one not yet watched;
+  // the bar shows how far through you are, and each show card how much of it you've seen (/api/tv/mix, person: key)
+  const PERSON = 'David Attenborough';
+  const personButtons = who => `<button class="btn pri" data-pmix="${esc(who)}" type="button">▶ Play all, in order</button>
+      <button class="btn" data-pmix="${esc(who)}" data-shuffle="1" type="button">Shuffle</button>
+      <button class="btn" data-pmix="${esc(who)}" data-tv="1" type="button" title="Play it all on the TV, in order">Play on the TV</button>
+      <span class="pprog" data-pprog></span>`;
+  async function personProgress(who, root) {
+    try {
+      const d = await api('/api/tv/mix?key=' + encodeURIComponent('person:' + who)), pr = d.progress || {};
+      const byShow = {}, byId = {};
+      d.items.forEach(i => { byId[i.id] = i; if (i.show) { const s = byShow[i.show] = byShow[i.show] || { w: 0, n: 0 }; s.n++; if (i.watched) s.w++; } });
+      const h = Math.round((pr.seconds_left || 0) / 3600);
+      (root || document).querySelectorAll('[data-pprog]').forEach(el => el.innerHTML =
+        `<span>${pr.watched || 0} of ${plural(pr.total || 0, 'video')} watched${h ? ` · about ${h} h to go` : ''}</span><span class="epbar"><i style="width:${pr.total ? (pr.watched / pr.total * 100).toFixed(1) : 0}%"></i></span>`);
+      (root || document).querySelectorAll('.card[data-show], .card[data-id]').forEach(c => {
+        if (c.querySelector('.cbar')) return;
+        const s = c.dataset.show != null ? byShow[c.dataset.show] : null, it = c.dataset.id != null ? byId[+c.dataset.id] : null;
+        const f = s ? s.w / s.n : it ? (it.watched ? 1 : it.duration ? Math.min(1, (it.position || 0) / it.duration) : 0) : 0;
+        if (f > 0) c.querySelector('.thumb').insertAdjacentHTML('afterend', `<div class="epbar cbar" title="${s ? `${s.w} of ${s.n} watched` : 'Watched'}"><i style="width:${(f * 100).toFixed(1)}%"></i></div>`);
+      });
+    } catch (e) {}
+  }
   function openSources() { $('#srcDlg').showModal(); renderSources(); }
 
   // banner on the main page when a new drive appears
@@ -645,8 +922,17 @@
 
   // ------------------------------------------------------------ wiring
   document.addEventListener('click', e => {
+    const mini = e.target.closest('[data-mini]'); if (mini) return expand(mini.dataset.mini);
+    const xp = e.target.closest('[data-xpick]'); if (xp) { open.pick = xp.dataset.xpick; return expand(open.card, true); }
+    if (e.target.closest('#catmore')) { const m = $('#catmenu'); m.hidden = !m.hidden || !m.innerHTML; $('#catmore').setAttribute('aria-expanded', String(!m.hidden)); return; }
     const sh = e.target.closest('[data-show]'); if (sh) return go({ show: sh.dataset.show, type: state.type, genre: state.genre });
     const g = e.target.closest('[data-go]'); if (g) return go(JSON.parse(g.dataset.go));
+    const pm = e.target.closest('[data-pmix]');
+    if (pm) { const k = 'person:' + pm.dataset.pmix;
+      return pm.dataset.tv ? onTv({ mix: k }, pm.dataset.pmix) : playMix(k, pm.dataset.pmix, !!pm.dataset.shuffle); }
+    const km = e.target.closest('[data-kmix]');
+    if (km) { const k = KIDS[km.dataset.kmix], label = km.dataset.kmix === 'bedtime' ? 'Kids bedtime' : 'Kids TV';
+      return km.dataset.tv ? onTv({ mix: k }, label) : playMix(k, label, !!km.dataset.shuffle); }
     const oi = e.target.closest('[data-openitem]'); if (oi) return api('/api/hub/items/' + oi.dataset.openitem).then(r => { cache.set(r.item.id, r.item); openItem(r.item.id); });
     const pl = e.target.closest('.ep[data-id], .btn[data-id]');
     if (pl) {  // episodes and Play start full screen, then carry on through the rest of the show, season after season
@@ -668,7 +954,7 @@
 
   // Deep links from the rest of MediaLab: /library?genre=Nature, ?show=…, ?item=12, ?sources=1
   const qp = new URLSearchParams(location.search);
-  ['q', 'type', 'genre', 'show', 'artist', 'sort', 'all'].forEach(k => { if (qp.get(k)) state[k] = qp.get(k); });
+  ['q', 'type', 'genre', 'decade', 'show', 'artist', 'person', 'sort', 'all'].forEach(k => { if (qp.get(k)) state[k] = qp.get(k); });
   if (state.q) $('#q').value = state.q;
   refresh().then(async () => {
     if (qp.get('sources')) openSources();
@@ -678,7 +964,7 @@
 })();
 </script>
 <script src="/app/play.js"></script>
-<script src="/app/menu.js"></script>
+<script src="/app/menu.js?v=20261210p"></script>
 <script src="/app/remote-client.js" data-page="Library"></script>
 </body>
 </html>

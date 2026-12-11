@@ -25,7 +25,7 @@ PAGES = ["/library", "/library/music", "/library/photos", "/library/organise", "
          "/app/menu.js", "/app/theme.css", "/app/fonts/inter-latin.woff2"]
 APIS = ["/api/health", "/api/hub/sources", "/api/hub/items", "/api/tv/home", "/api/music/albums", "/api/music/playlists",
         "/api/photos/status", "/api/network", "/api/medialab/status", "/api/backup", "/api/video/settings",
-        "/api/tv/remote/state"]
+        "/api/tv/remote/state", "/api/categories", "/api/hub/categories", "/api/hub/attenborough"]
 
 
 @pytest.mark.parametrize("path", PAGES + APIS)

@@ -5,6 +5,7 @@ and genres for TV and documentary series, and (with a TMDB key) for films.
 Sources:
   TVmaze   free, no account; TV and documentary series, episode lists, posters
   TMDB     optional, with your own free key (Settings → TV and films); series and films
+  Wikidata free, no account; films and one-off documentaries when there is no TMDB key (wikidata.py)
 
 Only show and film names are sent. What is found is kept in app.db, so it is looked up once.
 A match is used straight away only when it is clear (the name matches and nothing else comes
@@ -69,7 +70,7 @@ CREATE TABLE IF NOT EXISTS video_films (
 # TVmaze / TMDB genre names -> the library's genre words
 GENRE_MAP = {"science-fiction": "Sci-fi", "science fiction": "Sci-fi", "sci-fi & fantasy": "Sci-fi", "nature": "Nature",
              "history": "History", "comedy": "Comedy", "drama": "Drama", "horror": "Horror", "children": "Kids",
-             "kids": "Kids", "family": "Kids", "animation": "Animation", "anime": "Animation", "crime": "Crime",
+             "kids": "Kids", "family": None, "tv movie": None, "animation": "Animation", "anime": "Animation", "crime": "Crime",
              "thriller": "Thriller", "mystery": "Mystery", "travel": "Travel", "food": "Food", "music": "Music",
              "documentary": "Documentary", "romance": "Romance", "adventure": "Adventure", "action": "Action",
              "action & adventure": "Adventure", "fantasy": "Fantasy", "war": "War", "western": "Western",
@@ -118,7 +119,8 @@ def _strip_html(s: str | None) -> str:
 def _genres(names: list[str]) -> list[str]:
     out = []
     for g in names or []:
-        m = GENRE_MAP.get(g.lower(), g.title() if len(g) < 20 else None)
+        # None in the map: not used ("Family" on TVmaze is family viewing, like The Simpsons, not children's TV)
+        m = GENRE_MAP[g.lower()] if g.lower() in GENRE_MAP else (g.title() if len(g) < 20 else None)
         if m and m not in out and m != "Documentary":  # that is a type here, not a genre
             out.append(m)
     return out[:4]
@@ -179,8 +181,9 @@ def search_shows(q: str) -> list[dict[str, Any]]:
 
 
 def search_films(q: str, year: int | None = None) -> list[dict[str, Any]]:
-    if not tmdb_key():
-        return []
+    if not tmdb_key():  # no key: Wikidata (no posters, but title, year, genres and whether it's a documentary)
+        import wikidata
+        return wikidata.search_films(q, year)
     params: dict[str, Any] = {"query": q}
     if year:
         params["year"] = year
@@ -191,9 +194,11 @@ def search_films(q: str, year: int | None = None) -> list[dict[str, Any]]:
             res = _tmdb("/search/movie", query=q).get("results", [])
         for s in res[:8]:
             pp = s.get("poster_path")
+            names = _tmdb_genre_names("movie", s.get("genre_ids") or [])
             out.append({"provider": "tmdb", "id": str(s.get("id")), "title": s.get("title") or "",
                         "year": int(s["release_date"][:4]) if s.get("release_date") else None,
-                        "genres": _genres(_tmdb_genre_names("movie", s.get("genre_ids") or [])),
+                        "documentary": "Documentary" in names,
+                        "genres": _genres(names),
                         "summary": (s.get("overview") or "")[:600],
                         "poster_url": f"{ms.URLS['tmdbimg']}/w780{pp}" if pp else None,
                         "thumb_url": f"{ms.URLS['tmdbimg']}/w342{pp}" if pp else None,
@@ -226,10 +231,20 @@ def episodes_for(provider: str, pid: str) -> list[dict[str, Any]]:
 
 # ---------------------------------------------------------------- matching
 
+def _norm_title(s: str | None) -> str:
+    # "Cheech & Chong's" and "Cheech And Chongs" are the same name
+    return ms.norm(re.sub(r"['\u2019`]", "", s or ""))
+
+
 def score(want: str, c: dict[str, Any], want_year: int | None = None) -> float:
-    a, b = ms.norm(want), ms.norm(c.get("title"))
+    a, b = _norm_title(want), _norm_title(c.get("title"))
     if not a or not b:
         return 0.0
+    # "Louis Theroux: Under the Knife" for a file called "Under the Knife"
+    if ":" in (c.get("title") or "") and a != b:
+        tail = _norm_title((c.get("title") or "").split(":", 1)[1])
+        if tail == a:
+            b = a
     # "Planet Earth 2" vs "Planet Earth II"
     roman = {" ii": " 2", " iii": " 3", " iv": " 4", " v": " 5"}
     for r, n in roman.items():
@@ -240,6 +255,8 @@ def score(want: str, c: dict[str, Any], want_year: int | None = None) -> float:
     s = 100.0 if a == b else difflib.SequenceMatcher(None, a, b).ratio() * 88
     if want_year and c.get("year"):
         s += 4 if abs(want_year - c["year"]) <= 1 else -12
+    elif a == b and want_year and not c.get("year"):
+        s -= 6  # same name, but nothing to confirm the year
     return max(0.0, min(100.0, s))
 
 
@@ -254,6 +271,14 @@ def _rank(want: str, cands: list[dict[str, Any]], year: int | None) -> list[dict
             seen.add(k)
             out.append(c)
     return out[:8]
+
+
+def _auto_ok(ranked: list[dict[str, Any]], year: int | None) -> bool:
+    """Use the top match without asking: a clear winner whose year agrees (within one), when we know a year."""
+    if not _clear(ranked):
+        return False
+    y = ranked[0].get("year")
+    return not year or not y or abs(y - year) <= 1
 
 
 def _clear(ranked: list[dict[str, Any]]) -> bool:
@@ -293,6 +318,11 @@ def _show_year(conn, name: str) -> int | None:
 
 
 def lookup_show(name: str) -> dict[str, Any]:
+    try:  # searches under cleaner names too ("BBC Lost Land of the Jaguar" -> "Lost Land of the Jaguar")
+        import media_enrich
+        return media_enrich.lookup_with_variants(name)
+    except ImportError:
+        pass
     with _conn() as conn:
         year = _show_year(conn, name)
     ranked = _rank(name, search_shows(name), year)
@@ -406,19 +436,21 @@ def film_items() -> list[dict[str, Any]]:
     with _conn() as conn:
         return [dict(r) for r in conn.execute(
             """SELECT m.id, m.title, m.year FROM media_items m LEFT JOIN video_films f ON f.item_id = m.id
-               WHERE m.missing = 0 AND m.kind = 'video' AND m.type = 'Film' AND m.external_id IS NULL
+               WHERE m.missing = 0 AND m.kind = 'video' AND m.external_id IS NULL
+               AND (m.type = 'Film' OR (m.type IN ('Documentary', 'Other video') AND m.show IS NULL))
                AND f.item_id IS NULL ORDER BY m.added_at DESC""")]
 
 
 def lookup_film(item_id: int) -> dict[str, Any]:
     with _conn() as conn:
-        r = conn.execute("SELECT id, title, year FROM media_items WHERE id = ?", (item_id,)).fetchone()
+        r = conn.execute("SELECT id, title, year, type FROM media_items WHERE id = ?", (item_id,)).fetchone()
     if not r:
         raise HTTPException(status_code=404, detail="Item not found.")
     ranked = _rank(r["title"], search_films(r["title"], r["year"]), r["year"])
-    if _clear(ranked) and (not r["year"] or ranked[0].get("year") and abs(ranked[0]["year"] - r["year"]) <= 1):
+    if _auto_ok(ranked, r["year"]):
         return use_film(item_id, ranked[0], by_user=False)
-    status = "pending" if ranked and ranked[0]["score"] >= 45 else "none"
+    # "Other video" files are only filled in when the match is clear: they aren't added to the quick checks
+    status = "pending" if ranked and ranked[0]["score"] >= 45 and r["type"] != "Other video" else "none"
     with _conn() as conn:
         conn.execute("""INSERT INTO video_films(item_id, status, candidates, checked_at) VALUES(?, ?, ?, ?)
                         ON CONFLICT(item_id) DO UPDATE SET status = excluded.status, candidates = excluded.candidates,
@@ -426,7 +458,22 @@ def lookup_film(item_id: int) -> dict[str, Any]:
     return {"status": status, "candidates": ranked}
 
 
+def _more_genres(c: dict[str, Any]) -> list[str]:
+    """TMDB often gives a documentary no genre but "Documentary": read its keywords ("nature", "wildlife", "history")."""
+    if c.get("provider") != "tmdb" or not tmdb_key():
+        return []
+    try:
+        import categories
+        d = _tmdb(f"/movie/{c['id']}", append_to_response="keywords")
+        words = [k.get("name") or "" for k in ((d.get("keywords") or {}).get("keywords") or [])]
+        return categories.from_labels(words + [g.get("name") or "" for g in d.get("genres") or []])[:4]
+    except Exception:
+        return []
+
+
 def use_film(item_id: int, c: dict[str, Any], by_user: bool = True) -> dict[str, Any]:
+    if not c.get("genres"):
+        c = dict(c, genres=_more_genres(c))
     poster = _save_poster(f"film-{c['provider']}-{c['id']}", c.get("poster_url"))
     with _conn() as conn:
         conn.execute("""INSERT INTO video_films(item_id, status, provider_id, title, year, genres, summary, poster_file, link,
@@ -438,6 +485,12 @@ def use_film(item_id: int, c: dict[str, Any], by_user: bool = True) -> dict[str,
                      (item_id, c["id"], c.get("title"), c.get("year"), json.dumps(c.get("genres") or []), c.get("summary"),
                       poster, c.get("link"), 1 if by_user else 0, _now()))
     apply_film(item_id)
+    if c.get("documentary"):
+        try:
+            import media_enrich
+            media_enrich.mark_documentary(item_id)
+        except Exception:
+            log.exception("marking a documentary failed")
     refresh_art()
     return {"status": "matched", "title": c.get("title")}
 
@@ -453,6 +506,8 @@ def apply_film(item_id: int) -> None:
             upd["title"] = f["title"]
         if f["year"] and r["year"] != f["year"]:
             upd["year"] = f["year"]
+        if r["type"] == "Other video":
+            upd["type"] = "Film"
         g = json.loads(r["genres"] or "[]")
         merged = g + [x for x in json.loads(f["genres"] or "[]") if x not in g]
         if merged != g:
@@ -493,10 +548,61 @@ def after_scan(*_a: Any, **_k: Any) -> None:
 
 # ---------------------------------------------------------------- background
 
+def recheck_films(limit: int = BATCH) -> dict[str, int]:
+    """Fewer questions: films that are waiting for a check are ranked again (a clear match is used without
+    asking), films looked up before a TMDB key was added are looked up again on TMDB, and matched films
+    with no genres get them from TMDB's keywords. Your own choices are never changed."""
+    done = {"auto": 0, "again": 0, "genres": 0}
+    with _conn() as conn:
+        rows = conn.execute("""SELECT f.item_id, f.candidates, m.title, m.year FROM video_films f JOIN media_items m ON m.id = f.item_id
+                               WHERE f.status = 'pending' AND f.by_user = 0 AND m.missing = 0""").fetchall()
+    for r in rows:
+        cands = json.loads(r["candidates"] or "[]")
+        ranked = _rank(r["title"], cands, r["year"])
+        if _auto_ok(ranked, r["year"]):
+            try:
+                use_film(r["item_id"], ranked[0], by_user=False)
+                done["auto"] += 1
+            except Exception as e:
+                log.info("using a film match failed for %r: %s", r["title"], e)
+    if not tmdb_key():
+        return done
+    if _setting("film_recheck_tmdb") != "1":
+        with _conn() as conn:
+            stale = [r["item_id"] for r in conn.execute(
+                "SELECT item_id, candidates FROM video_films WHERE by_user = 0 AND status IN ('pending', 'none')")
+                if '"tmdb"' not in (r["candidates"] or "")]
+            for i in stale:  # looked up on Wikidata only: forget, so they are looked up again on TMDB
+                conn.execute("DELETE FROM video_films WHERE item_id = ?", (i,))
+        _set_setting("film_recheck_tmdb", "1")
+        done["again"] = len(stale)
+    with _conn() as conn:
+        bare = conn.execute("""SELECT f.item_id, f.provider_id FROM video_films f JOIN media_items m ON m.id = f.item_id
+                               WHERE f.status = 'matched' AND (f.genres IS NULL OR f.genres = '[]') AND f.provider_id GLOB '[0-9]*'
+                               AND m.user_locked = 0 AND f.item_id NOT IN (SELECT CAST(substr(key, 12) AS INTEGER) FROM cat_enrich WHERE key GLOB 'filmgenres:*')
+                               LIMIT ?""", (limit,)).fetchall()
+    for r in bare:
+        g = _more_genres({"provider": "tmdb", "id": r["provider_id"]})
+        with _conn() as conn:
+            if g:
+                conn.execute("UPDATE video_films SET genres = ? WHERE item_id = ?", (json.dumps(g), r["item_id"]))
+            conn.execute("""INSERT INTO cat_enrich(key, state, data, checked_at) VALUES(?, ?, NULL, ?)
+                            ON CONFLICT(key) DO UPDATE SET state = excluded.state, checked_at = excluded.checked_at""",
+                         (f"filmgenres:{r['item_id']}", "done" if g else "none", _now()))
+        if g:
+            apply_film(r["item_id"])
+            done["genres"] += 1
+    return done
+
+
 def run_once(limit: int = BATCH) -> dict[str, int]:
     done = {"shows": 0, "films": 0}
     if not online():
         return done
+    try:
+        done.update(recheck_films(limit))
+    except Exception:
+        log.exception("re-checking films failed")
     with _conn() as conn:
         known = {r[0] for r in conn.execute("SELECT name FROM video_shows")}
         aliased = {r[0] for r in conn.execute("SELECT alias FROM video_aliases")}
@@ -510,7 +616,7 @@ def run_once(limit: int = BATCH) -> dict[str, int]:
         except Exception as e:
             log.info("show lookup failed for %r: %s", name, e)
         done["shows"] += 1
-    if tmdb_key():
+    if True:  # TMDB with a key, otherwise Wikidata
         for f in film_items()[:limit]:
             try:
                 lookup_film(f["id"])
@@ -540,7 +646,11 @@ def _loop() -> None:
             log.exception("video details run failed")
         STATE["running"] = False
         STATE["last_run"] = _now()
-        _wake.wait(SCOUT_MINUTES * 60)
+        try:  # a backlog of films to look up: carry on in a few minutes
+            backlog = bool(film_items())
+        except Exception:
+            backlog = False
+        _wake.wait(180 if backlog else SCOUT_MINUTES * 60)
         _wake.clear()
 
 
@@ -671,8 +781,6 @@ def film_info(item_id: int):
 
 @router.post("/film")
 def pick_film(body: FilmPick):
-    if not tmdb_key():
-        raise HTTPException(status_code=400, detail="Film details need a TMDB key (Settings → TV and films).")
     if body.search is not None:
         with _conn() as conn:
             r = conn.execute("SELECT title, year FROM media_items WHERE id = ?", (body.item_id,)).fetchone()
@@ -693,7 +801,7 @@ def pick_film(body: FilmPick):
     c = body.candidate or {}
     if not c.get("id"):
         raise HTTPException(status_code=400, detail="Pick one of the options.")
-    c["provider"] = "tmdb"
+    c["provider"] = "wikidata" if str(c.get("id")).startswith("Q") else "tmdb"
     return use_film(body.item_id, c, by_user=True)
 
 

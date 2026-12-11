@@ -31,6 +31,7 @@ import music_hub
 import music_art
 import music_playlists
 import video_meta
+import media_enrich  # categories: tidy genres, families, decades
 import tv_hub
 import tv_remote
 import music_check
@@ -94,7 +95,7 @@ def _install() -> None:
         return RedirectResponse("/library/remote", status_code=302)
 
     # tv_remote before tv_hub: its /api/tv/remote/... routes must win over tv_hub's /api/tv/{...} ones
-    for module in (media_hub, music_hub, music_art, music_playlists, video_meta, tv_remote, tv_hub, music_check,
+    for module in (media_hub, music_hub, music_art, music_playlists, video_meta, media_enrich, tv_remote, tv_hub, music_check,
                    playback, network):
         app.include_router(module.router)
     network.install(app)
@@ -126,7 +127,8 @@ def _install() -> None:
         app.mount("/hub", StaticFiles(directory=HUB_DIR), name="hub")
 
     if os.getenv("MEDIALAB_NO_BACKGROUND") != "1":   # tests set this to keep the scanners quiet
-        for module in (media_hub, music_hub, music_art, music_playlists, video_meta, photos, photo_smart, db_backup):
+        for module in (media_hub, music_hub, music_art, music_playlists, video_meta, media_enrich, photos, photo_smart,
+                       db_backup):
             module.start_background()
 
 

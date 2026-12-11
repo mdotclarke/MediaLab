@@ -2,8 +2,9 @@
  *
  * For pages other than the TV view: Library and Music. Include with
  *   <script src="/app/remote-client.js" data-page="Library"></script>
- * Nothing happens until something plays. Then the page checks in at /api/tv/remote (tv_remote.py), says what is
- * playing, and does what the phone sends: play, pause, seek, ±15 s and stop on the playing video or song; previous and
+ * The page checks in at /api/tv/remote (tv_remote.py) as soon as it loads, and every two seconds looks for a video or
+ * song that is playing (TV browsers don't always pass on play events). The phone lists the page only while something is
+ * loaded. It says what is playing, and does what the phone sends: play, pause, seek, ±15 s and stop on the playing video or song; previous and
  * next when the page offers them (window.MediaLabRemote = { next: fn, prev: fn }, or data-next="#next" data-prev="#prev"
  * naming its buttons). The page has no queue of its own,
  * so when the phone queues something here, this page hands over to the TV view (/tv), which carries on with what was
@@ -30,7 +31,7 @@
     var s = srcInfo(el), d = isFinite(el.duration) && !s.remux ? el.duration : 0;
     var title = (window.MediaLabRemote && window.MediaLabRemote.title && window.MediaLabRemote.title()) || document.title;
     return { page: page, mode: el.tagName === 'AUDIO' ? 'audio' : 'video', item_id: s.item, download_id: s.dl, title: String(title || '').slice(0, 300),
-             position: s.offset + (el.currentTime || 0), duration: d, paused: !!el.paused };
+             position: s.offset + (el.currentTime || 0), duration: d, paused: !!el.paused, volume: Math.round(el.volume * 100) / 100, muted: !!el.muted };
   }
   function report(soon) {
     clearTimeout(repT);
@@ -60,7 +61,9 @@
     }
     if (!el) return;
     var cur = state().position || 0;
-    if (a === 'pp') { if (el.paused) { var p = el.play(); if (p && p.catch) p.catch(function () {}); } else el.pause(); }
+    if (a === 'volume') { el.volume = Math.max(0, Math.min(1, +c.to || 0)); el.muted = false; }
+    else if (a === 'mute') el.muted = !el.muted;
+    else if (a === 'pp') { if (el.paused) { var p = el.play(); if (p && p.catch) p.catch(function () {}); } else el.pause(); }
     else if (a === 'play') { var q = el.play(); if (q && q.catch) q.catch(function () {}); }
     else if (a === 'pause' || a === 'stop') { el.pause(); if (a === 'stop' && h.stop) h.stop(); }
     else if (a === 'seek') seek(+c.to || 0);
@@ -85,13 +88,29 @@
     var u = '/api/tv/remote/tv/' + id + '/bye';
     try { if (navigator.sendBeacon) navigator.sendBeacon(u, new Blob(['{}'], { type: 'application/json' })); else fetch(u, { method: 'POST', keepalive: true }).catch(function () {}); } catch (e) {}
   }
+  // look for what's playing, rather than only trusting events (some TV browsers play video in their own player)
+  var last = '';
+  function scan() {
+    if (gone) return;
+    var all = document.querySelectorAll('video, audio'), best = null;
+    for (var i = 0; i < all.length; i++) { var m = all[i]; if (!usable(m)) continue; if (!m.paused) { best = m; break; } if (!best && m === el) best = m; }
+    if (!best) for (var j = 0; j < all.length; j++) if (usable(all[j]) && (all[j].currentTime > 0)) { best = all[j]; break; }
+    if (best !== el && best) el = best;
+    if (el && !document.documentElement.contains(el)) el = null;
+    var st = state(), key = [st.mode, st.item_id, st.download_id, st.paused, el && (el.currentSrc || el.src)].join('|');
+    if (key !== last) { last = key; report(true); }
+    else if (st.mode && Date.now() - repAt > 5000) report();
+  }
   // media events don't bubble, so listen on the way down
   document.addEventListener('play', function (e) { if (!usable(e.target)) return; el = e.target; if (!polling) poll(); report(true); }, true);
   document.addEventListener('pause', function (e) { if (e.target === el) report(); }, true);
   document.addEventListener('ended', function (e) { if (e.target === el) report(); }, true);
   document.addEventListener('emptied', function (e) { if (e.target === el) report(); }, true);
+  document.addEventListener('volumechange', function (e) { if (e.target === el) report(); }, true);
   document.addEventListener('timeupdate', function (e) { if (e.target === el && Date.now() - repAt > 5000) report(); }, true);
-  window.addEventListener('pagehide', bye);
-  window.addEventListener('pageshow', function (e) { if (e.persisted && gone) { gone = false; polling = false; if (el) poll(); } });
+  window.addEventListener('pagehide', function (e) { if (!e.persisted) bye(); });
+  setInterval(scan, 2000);
+  poll();
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { gone = false; polling = false; seq = -1; poll(); } });
   window.MediaLabRemoteClient = { id: id, report: report };
 })();

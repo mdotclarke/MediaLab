@@ -80,10 +80,41 @@
   #ss .ctl { position: absolute; right: 18px; bottom: 16px; display: flex; gap: 8px; opacity: 0; transition: opacity .4s; }
   #ss.mouse .ctl { opacity: 1; }
   #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2); padding: 10px 16px; border-radius: 10px; display: none; z-index: 2147483647; }
+  /* ---- timeline as a gallery: photos at their own shape, in rows that fill the width ---- */
+  body.gal { background: radial-gradient(1200px 600px at 50% -200px, #241f1b 0%, var(--bg) 60%) fixed, var(--bg); }
+  .tl { --rh: 260px; --gap: 6px; max-width: 1760px; margin: 0 auto; }
+  .tl .years { justify-content: center; margin: 8px 0 6px; }
+  .tl .years .pill { background: transparent; border-color: transparent; color: var(--muted); letter-spacing: .02em; }
+  .tl .years .pill:hover { color: var(--ink); border-color: var(--line); }
+  .tl .years .pill.on { background: var(--ink); color: #1b1512; border-color: var(--ink); }
+  .tl h2.month { position: sticky; top: var(--hdr, 64px); z-index: 2; margin: 56px 0 4px; padding: 18px 2px 10px; display: flex; align-items: baseline; gap: 14px;
+                 font: 400 clamp(30px, 3.4vw, 46px)/1.05 var(--serif); letter-spacing: -.01em;
+                 background: linear-gradient(var(--bg) 70%, rgba(23,20,18,0)); }
+  .tl h2.month:first-of-type { margin-top: 20px; }
+  .tl h2.month .yr { color: var(--faint); font-style: italic; }
+  .tl .event { margin: 18px 0 30px; }
+  .tl .event h3 { margin: 0 2px 12px; font: 500 12px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); display: flex; gap: 12px; align-items: center; }
+  .tl .event h3 .n { color: var(--faint); letter-spacing: .08em; }
+  .tl .event h3 .act { opacity: 0; transition: opacity .25s; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 4px 11px;
+                       font: 500 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+  .tl .event:hover h3 .act, .tl .event h3 .act:focus-visible { opacity: 1; } .tl .event h3 .act:hover { color: var(--ink); border-color: var(--muted); }
+  .jrow { display: flex; flex-wrap: wrap; gap: var(--gap); }
+  .jrow::after { content: ''; flex-grow: 999999; }
+  .jrow .ph { flex-basis: calc(var(--ar) * var(--rh)); aspect-ratio: auto; border-radius: 3px; background: #201c19; max-width: 100%; }
+  .jrow .ph i { display: block; padding-bottom: calc(100% / var(--ar)); }
+  .jrow .ph img { position: absolute; inset: 0; opacity: 0; transform: scale(1.015); transition: opacity .6s ease, transform .9s cubic-bezier(.2,.7,.2,1), filter .4s; filter: saturate(.96); }
+  .jrow .ph img.ld { opacity: 1; transform: none; }
+  .jrow .ph:hover img.ld { transform: scale(1.035); filter: saturate(1.06) brightness(1.04); }
+  .jrow .ph::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); border-radius: inherit; }
+  .jrow .ph .vid { background: rgba(0,0,0,.4); backdrop-filter: blur(6px); font-size: 11px; letter-spacing: .04em; }
+  .jrow .ph .fav { font-size: 13px; opacity: .9; }
+  .tl .foot { text-align: center; margin: 60px 0 10px; }
+  @media (prefers-reduced-motion: reduce) { .jrow .ph img { transition: opacity .3s; transform: none !important; } }
   @media (max-width: 720px) {
     header { padding: 10px 12px; } main { padding: 10px 10px 90px; } .grid { grid-template-columns: repeat(3, 1fr); gap: 2px; }
     #view .stage { inset: 0 0 46% 0; } #view .side { top: 54%; width: auto; left: 0; border-left: 0; border-top: 1px solid var(--line); }
     h2.month { top: 98px; font-size: 20px; }
+    .tl { --rh: 132px; --gap: 3px; } .tl h2.month { top: var(--hdr, 98px); margin-top: 34px; font-size: 28px; } .tl .event h3 .act { opacity: 1; }
   }
 </style>
 <link rel="stylesheet" href="/app/theme.css">
@@ -157,8 +188,11 @@
   function readUrl() { const q = new URLSearchParams(location.search); st.v = q.get('v') || 'timeline'; st.year = +q.get('year') || null; st.month = +q.get('month') || null; st.tag = q.get('tag') || ''; st.q = q.get('q') || ''; st.album = q.get('album') || ''; st.like = +q.get('like') || 0; }
   $$('#tabs [data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
 
+  // month titles stick just under the header, however tall it wraps
+  new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', $('header').offsetHeight + 'px')).observe($('header'));
   async function draw() {
     $$('#tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === st.v));
+    document.body.classList.remove('gal');
     const m = $('#main');
     try {
       if (['timeline', 'favourites', 'hidden'].includes(st.v)) await drawTimeline(m);
@@ -191,19 +225,39 @@
       ${st.year ? `<div class="years">${(ys.years.find(y => y.year === st.year) || { months: [] }).months.slice().reverse().map(x => `<button class="pill ${st.month === x.month ? 'on' : ''}" data-month="${x.month}" type="button">${MONTHS[x.month - 1]} <span class="faint">${x.count}</span></button>`).join('')}</div>` : ''}` : '';
     const head = st.v === 'favourites' ? '<p class="muted">Your favourites. Press ♥ on any photo to add it.</p>' : st.v === 'hidden' ? '<p class="muted">Hidden photos are left out of the timeline and slideshows. Choose some and press Show again to bring them back.</p>' : '';
     const tagHead = st.tag ? `<p>Tagged <b>${esc(st.tag)}</b> <button class="btn sm" id="clrTag" type="button">Clear</button></p>` : '';
+    // the timeline names only when: never the folder, phone or drive a photo came from
     let lastMonth = '', html = '';
     d.events.forEach((e, ei) => {
-      if (e.month !== lastMonth) { html += `<h2 class="month">${esc(e.month)}</h2>`; lastMonth = e.month; }
-      html += `<section class="event"><h3>${esc(e.title)} <span class="faint small">${e.photos.length} photo${e.photos.length === 1 ? '' : 's'}</span>
-        <button class="btn sm act" data-evplay="${ei}" type="button">▶ Slideshow</button></h3><div class="grid">${e.photos.map(p => phHtml(p)).join('')}</div></section>`;
+      if (e.month !== lastMonth) { const [mn, yy] = e.month.split(' '); html += `<h2 class="month">${esc(MONTHS[new Date(e.end).getMonth()] || mn)} <span class="yr">${esc(yy || '')}</span></h2>`; lastMonth = e.month; }
+      const n = e.photos.length;
+      html += `<section class="event"><h3><span>${esc(whenLabel(e.start, e.end))}</span> <span class="n">${n} ${n === 1 ? 'photo' : 'photos'}</span>
+        <button class="act" data-evplay="${ei}" type="button">▶ Play</button></h3><div class="jrow">${e.photos.map(p => tileHtml(p)).join('')}</div></section>`;
     });
-    const away = (s.offline || []).map(o => `<div class="small" style="margin:8px 0; padding:8px 12px; border-radius:8px; border:1px solid var(--amber); color:var(--ink)">${esc(o.label)} is unplugged: its ${o.photos} photo${o.photos === 1 ? '' : 's'} show as small previews and open full size when it's plugged back in.</div>`).join('');
-    m.innerHTML = away + yr + head + tagHead + (html || '<p class="muted">Nothing here.</p>') + (d.total > st.photos.length ? `<p class="faint">Showing the newest ${st.photos.length} of ${d.total}. Pick a year to see the rest.</p>` : '');
+    const awayN = (s.offline || []).reduce((t, o) => t + o.photos, 0);
+    const away = awayN ? `<p class="faint small foot">${awayN.toLocaleString()} photo${awayN === 1 ? ' is' : 's are'} on a drive that's unplugged: they show as small previews and open full size when it's back.</p>` : '';
+    document.body.classList.add('gal');
+    m.innerHTML = `<div class="tl">${yr + head + tagHead + (html || '<p class="muted">Nothing here.</p>') + (d.total > st.photos.length ? `<p class="faint small foot">Showing the newest ${st.photos.length.toLocaleString()} of ${d.total.toLocaleString()}. Pick a year to see the rest.</p>` : '') + away}</div>`;
     $$('[data-year]').forEach(b => b.onclick = () => go('timeline', { year: +b.dataset.year || null }));
     $$('[data-month]').forEach(b => b.onclick = () => go('timeline', { year: st.year, month: st.month === +b.dataset.month ? null : +b.dataset.month }));
     if ($('#clrTag')) $('#clrTag').onclick = () => go('timeline');
     $$('[data-evplay]').forEach(b => b.onclick = () => slideshow(d.events[+b.dataset.evplay].photos.slice(), false));
     bindGrid();
+  }
+  // one gallery tile: sized by the picture's own shape, corrected from the preview once it loads
+  const tileAr = p => { let w = +p.width || 0, h = +p.height || 0; if ([5, 6, 7, 8].includes(+p.orientation)) [w, h] = [h, w];
+    const a = w && h ? w / h : 1.5; return Math.min(Math.max(a, .4), 3.2); };
+  const tileHtml = p => { const a = tileAr(p).toFixed(3);
+    return `<button class="ph ${st.picked.has(p.id) ? 'picked' : ''} ${p.hidden ? 'hid' : ''}" data-id="${p.id}" type="button" title="${esc(fmtDate(p.taken_at))}" style="--ar:${a}; flex-grow:${a}"><i></i>
+    <img src="${p.thumb_url}" alt="" loading="lazy" decoding="async" onload="tileFit(this)" onerror="thumbRetry(this)">${p.kind === 'video' ? `<span class="vid">▶ ${p.duration > 0 ? dur(p.duration) : ''}</span>` : ''}${p.favourite ? '<span class="fav">♥</span>' : ''}<span class="sel"></span></button>`; };
+  window.tileFit = img => { const b = img.parentElement, w = img.naturalWidth, h = img.naturalHeight;
+    if (w && h && b) { const a = Math.min(Math.max(w / h, .4), 3.2).toFixed(3); if (Math.abs(a - parseFloat(b.style.getPropertyValue('--ar'))) > .02) { b.style.setProperty('--ar', a); b.style.flexGrow = a; } }
+    img.classList.add('ld'); };
+  function whenLabel(a, b) {
+    const s = new Date(a), e = new Date(b);
+    const day = d => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    if (s.toDateString() === e.toDateString()) return day(s);
+    const f = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
+    return f.formatRange ? f.formatRange(s, e) : `${f.format(s)} – ${f.format(e)}`;
   }
   const phHtml = p => `<button class="ph ${st.picked.has(p.id) ? 'picked' : ''} ${p.hidden ? 'hid' : ''}" data-id="${p.id}" type="button" title="${esc(fmtDate(p.taken_at))}">
     <img src="${p.thumb_url}" alt="" loading="lazy" onerror="thumbRetry(this)">${p.kind === 'video' ? `<span class="vid">▶ ${p.duration > 0 ? dur(p.duration) : ''}</span>` : ''}${p.favourite ? '<span class="fav">♥</span>' : ''}<span class="sel"></span></button>`;
@@ -525,7 +579,7 @@
   const up = { queue: [], busy: 0, done: 0, saved: 0, dup: 0, failed: 0, total: 0 };
   const human = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
   async function drawUpload(m) {
-    const info = await api('/api/photos/upload');
+    const [info] = await Promise.all([api('/api/photos/upload'), bkLatest()]); bk.synced = info.synced;
     const phone = matchMedia('(pointer: coarse)').matches;
     const net = drawUpload.net;   // asked once, in the background: it takes Windows several seconds to answer
     if (!phone && !net && !drawUpload.asking) { drawUpload.asking = true;
@@ -606,7 +660,7 @@
       else { r.state = 'failed'; r.msg = why; up.failed++; }
       if (final) { up.done++; if (r.bk) bkUploaded(r.bk, ok, ok ? j : { detail: why }); }
       upPaint(); upPump();
-      if (!up.busy && !up.queue.length && !up.rows.some(q => q.state === 'retrying')) { window.onbeforeunload = null; upPaint(true); }
+      if (!up.busy && !up.queue.length && !up.rows.some(q => q.state === 'retrying')) { window.onbeforeunload = null; upPaint(true); bkLatest().then(() => bkPaint()); }
     };
     x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {}
       if (x.status < 300) return end(true, j);
@@ -739,7 +793,9 @@
     else Object.assign(row, { status: 'failed', why: j.detail || 'Not sent' });
     bkPaint(); if (!bk.rows.some(r => r.status === 'sending')) bkSave();
   }
+  async function bkLatest() { try { bk.latest = await api('/api/photos/upload/latest'); } catch { bk.latest = null; } }
   function bkSave() {
+    bkLatest().then(() => bkPaint());
     try {
       const safe = bk.rows.filter(r => r.status === 'backed_up').map(r => [r.f.name, r.f.size, r.date]);
       const count = s => bk.rows.filter(r => r.status === s).length;
@@ -760,11 +816,20 @@
     const box = $('#bkBox'); if (!box || st.v !== 'upload') return;
     const n = s => bk.rows.filter(r => r.status === s).length;
     const safe = n('backed_up'), missing = n('missing') + n('failed'), unplugged = n('unplugged'), likely = n('likely'), sending = n('sending'), errs = n('error');
+    const touch = matchMedia('(pointer: coarse)').matches, L = bk.latest;
+    const when = L && L.taken_at ? new Date(L.taken_at.replace(' ', 'T')).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    const quick = when ? `<div style="margin:0 0 10px; padding:10px 12px; border-radius:10px; background:rgba(111,154,127,.14)">
+        <div class="small">Newest phone photo already on the computer</div><b>${esc(when)}</b> <span class="small faint">${esc(L.name || '')}</span>
+        <div class="small" style="margin-top:4px">Quickest way: press <b>Check new photos</b> and pick only the ones taken after this. The newest are at the top of the picker, so that's usually one swipe. Do a full check now and then, a month or a few hundred at a time.</div></div>` : '';
+    const sy = bk.synced, syncLine = sy ? `<div style="margin:0 0 10px; padding:10px 12px; border-radius:10px; border:1px solid var(--line)">
+        <div class="small">⟳ Auto-sync from the phone</div><b>${sy.files.toLocaleString()} file${sy.files === 1 ? '' : 's'}</b> in <span class="small">${esc(sy.folder)}</span>
+        ${sy.newest ? `<div class="small faint">Newest arrived ${esc(new Date(sy.newest).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}. New ones appear in Photos a few minutes after they arrive.</div>` : ''}</div>` : '';
     const intro = `<h3 style="margin:0 0 4px; font:600 19px var(--serif)">Is it backed up?</h3>
       <p class="small muted" style="margin:0 0 10px">Pick the photos and videos on your phone, or its Camera folder (on a Pixel: DCIM → Camera). MediaLab checks each one against everything it already has, on every drive, and suggests what still needs backing up. Only a small part of each file is read, so nothing is sent until you say so.</p>
+      ${syncLine}${quick}${touch ? `<p class="small faint" style="margin:0 0 10px">Picking thousands at once is slow on a phone: Android hands every file over to the browser before the check can start. Smaller picks are much quicker.</p>` : ''}
       <div style="display:flex; gap:8px; flex-wrap:wrap">
-        <label class="btn pri" style="cursor:pointer">Check photos and videos<input type="file" id="bkPick" multiple accept="image/*,video/*,.heic,.heif,.dng" style="display:none"></label>
-        <label class="btn" style="cursor:pointer">Check a whole folder<input type="file" id="bkDir" webkitdirectory multiple style="display:none"></label></div>`;
+        <label class="btn pri" style="cursor:pointer">${when ? 'Check new photos' : 'Check photos and videos'}<input type="file" id="bkPick" multiple accept="image/*,video/*,.heic,.heif,.dng" style="display:none"></label>
+        ${touch ? '' : `<label class="btn" style="cursor:pointer">Check a whole folder<input type="file" id="bkDir" webkitdirectory multiple style="display:none"></label>`}</div>`;
     if (!bk.rows.length) {
       let last = null; try { last = JSON.parse(localStorage.getItem(BK_SAVE) || 'null'); } catch {}
       box.innerHTML = intro + (last ? `<p class="small" style="margin:12px 0 0">Last check on this phone, ${bkDay(last.at)}: <span style="color:#8c8">✓ ${last.safe.length} backed up</span>${last.missing ? ` · <span style="color:#e9a">${last.missing} not backed up</span>` : ''}${last.unplugged ? ` · ${last.unplugged} on an unplugged drive` : ''}.
@@ -795,7 +860,7 @@
       $$('[data-bkf]').forEach(b => b.onclick = () => { bk.filter = b.dataset.bkf; bkPaint(); });
     }
     $('#bkPick').onchange = e => { bkPick([...e.target.files]); e.target.value = ''; };
-    $('#bkDir').onchange = e => { bkPick([...e.target.files]); e.target.value = ''; };
+    $('#bkDir') && ($('#bkDir').onchange = e => { bkPick([...e.target.files]); e.target.value = ''; });
     $('#bkLast') && ($('#bkLast').onclick = () => { let last = null; try { last = JSON.parse(localStorage.getItem(BK_SAVE) || 'null'); } catch {}
       if (!last) return;
       $('#bkLastList').innerHTML = last.safe.sort((a, b) => b[2] - a[2]).slice(0, 500).map(([nm, sz, d]) => `<div class="small" style="display:flex; gap:10px; padding:5px 0; border-bottom:1px solid var(--line)"><span style="color:#8c8">✓</span><span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(nm)}</span><span class="faint">${bkDay(d)}</span></div>`).join('')
@@ -828,6 +893,6 @@
 </script>
 <script src="/app/qr.js"></script>
 <script src="/app/play.js"></script>
-<script src="/app/menu.js"></script>
+<script src="/app/menu.js?v=20261210p"></script>
 </body>
 </html>

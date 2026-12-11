@@ -470,15 +470,30 @@ def status():
 def albums(q: str = "", artist: str = "", genre: str = "", sort: str = "recent", decade: int | None = None,
            limit: int = 120, offset: int = 0):
     where, args = ["1=1"], []
+    import categories
     if q:
-        where.append("(album LIKE ? OR album_artist LIKE ? OR id IN (SELECT album_id FROM media_items WHERE album_id IS NOT NULL AND (title LIKE ? OR artist LIKE ?)))")
-        args += [f"%{q}%"] * 4
+        # "90s", "1970s jazz", "electronic", "genre:soul": decades, genres and genre families are searchable too
+        words = re.sub(r"(?i)\b(?:genre|decade|year)\s*:", " ", q).split()
+        dec = next((categories.decade_from_text(w) for w in words if categories.decade_from_text(w)), None)
+        if dec:
+            where.append("year BETWEEN ? AND ?"); args += [dec, dec + 9]
+            words = [w for w in words if not categories.decade_from_text(w)]
+        rest = " ".join(words).strip()
+        if rest:
+            names = [g for g in categories.members(rest, "audio")]
+            canon = categories.canon([rest], "audio")
+            names += [g for g in canon if g not in names]
+            gcond = " OR ".join("genres LIKE ?" for _ in names)
+            where.append("(album LIKE ? OR album_artist LIKE ? OR genres LIKE ? OR " + gcond +
+                         " OR id IN (SELECT album_id FROM media_items WHERE album_id IS NOT NULL AND (title LIKE ? OR artist LIKE ?)))")
+            args += [f"%{rest}%"] * 3 + [f'%"{g}"%' for g in names] + [f"%{rest}%"] * 2
     if artist:
         where.append("(album_artist = ? OR id IN (SELECT album_id FROM media_items WHERE artist = ? AND album_id IS NOT NULL))")
         args += [artist, artist]
-    if genre:
-        where.append("genres LIKE ?")
-        args.append(f'%"{genre}"%')
+    if genre:  # a family ("Electronic") also finds every genre in it
+        names = categories.members(genre, "audio")
+        where.append("(" + " OR ".join("genres LIKE ?" for _ in names) + ")")
+        args += [f'%"{g}"%' for g in names]
     if decade:
         where.append("year BETWEEN ? AND ?")
         args += [decade, decade + 9]
@@ -630,7 +645,14 @@ def genres():
     with _conn() as conn:
         c = Counter(g for r in conn.execute("SELECT genres FROM music_albums") for g in json.loads(r["genres"] or "[]"))
         decades = Counter((r["year"] // 10) * 10 for r in conn.execute("SELECT year FROM music_albums WHERE year IS NOT NULL"))
+    import categories
+    fams: dict[str, dict[str, Any]] = {}
+    for g, n in c.most_common():
+        f = categories.family(g, "audio") or "Other"
+        e = fams.setdefault(f, {"name": f, "count": 0, "genres": []})
+        e["count"] += n; e["genres"].append(g)
     return {"genres": [{"name": g, "count": n} for g, n in c.most_common()],
+            "families": sorted(fams.values(), key=lambda x: -x["count"]),
             "decades": [{"decade": d, "count": n} for d, n in sorted(decades.items(), reverse=True)]}
 
 

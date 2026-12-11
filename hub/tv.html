@@ -29,18 +29,18 @@
   .row { margin: 0 0 6px; position: relative; }
   .row h2 { font: 600 28px var(--serif); margin: 0 64px 0; }
   .row h2 small { font: 400 20px var(--sans); color: var(--muted); margin-left: 14px; }
-  .track { display: flex; gap: 20px; padding: 14px 64px 20px; overflow-x: auto; }
-  .paddle { position: absolute; top: 44px; bottom: 20px; width: 56px; border: 0; background: rgba(18,15,14,.75); color: var(--ink);
-            font-size: 60px; cursor: pointer; z-index: 3; opacity: 0; transition: opacity .2s; }
-  .paddle.l { left: 0; } .paddle.r { right: 0; }
-  .row:hover .paddle { opacity: 1; }
+  /* Rows are grids that wrap: nothing scrolls sideways. A row on Home or a category page shows one line and ends
+     in a "See all" tile; See all, Browse, search results and a show's seasons show every tile, line under line. */
+  .track { display: flex; flex-wrap: wrap; gap: 24px 20px; padding: 14px 64px 22px; }
 
-  .tile { flex: none; width: 290px; border-radius: 12px; background: var(--panel); overflow: hidden; position: relative; border: 0; padding: 0;
+  .tile { flex: none; width: 276px; border-radius: 12px; background: var(--panel); overflow: hidden; position: relative; border: 0; padding: 0;
           text-align: left; cursor: pointer; outline: none; transition: transform .15s ease, box-shadow .15s ease; }
-  .tile .pic { height: 163px; background: #2d2824 center/cover no-repeat; position: relative; overflow: hidden; }
-  .tile.big { width: 360px; } .tile.big .pic { height: 202px; }
+  .tile .pic { height: 155px; background: #2d2824 center/cover no-repeat; position: relative; overflow: hidden; }
+  .tile.big { width: 340px; } .tile.big .pic { height: 191px; }
   .tile.sq { width: 200px; } .tile.sq .pic { height: 200px; }
-  .tile.cat { width: 240px; } .tile.cat .pic { height: 135px; }
+  .tile.cat, .tile.sm { width: 236px; } .tile.cat .pic, .tile.sm .pic { height: 133px; }
+  .tile.sm .ph, .tile.cat .ph { font-size: 25px; padding: 12px; } .tile.sm .cap { padding: 7px 12px 10px; } .tile.sm .t { font-size: 23px; } .tile.sm .s { font-size: 18px; }
+  .tile.more .pic { background: var(--panel2) !important; } .tile.more .ph { font: 600 30px var(--sans); color: var(--amber); }
   .tile .pic .bg { position: absolute; left: -20px; top: -20px; right: -20px; bottom: -20px; background: center/cover no-repeat; filter: blur(16px) brightness(.5); }
   .tile .pic .fg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: center/contain no-repeat; }
   .tile .mosaic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; opacity: .6; }
@@ -56,13 +56,18 @@
   .tile .s { color: var(--muted); font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile .bar { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--amber); }
   .tile.focus, .tile:hover { transform: scale(1.08); box-shadow: 0 0 0 5px var(--amber), 0 24px 60px rgba(0,0,0,.7); z-index: 2; }
+  /* The Samsung browser drops into its scroll mode when OK is pressed with the pointer on something it can't click.
+     The gaps around tiles, the video and the slideshow are clickable too: OK there picks the highlighted item. */
+  .track, .chips, .acts, #player video, #player .audioview, #pshow { cursor: pointer; }
+  #keylog { position: fixed; right: 24px; top: 90px; z-index: 30; background: rgba(0,0,0,.85); color: #f3ede4; font: 20px/1.4 monospace;
+            padding: 10px 16px; border-radius: 10px; pointer-events: none; white-space: pre; }
   .empty { margin: 0 64px; color: var(--muted); }
   .sbox { margin: 10px 64px 6px; display: flex; gap: 14px; align-items: center; }
   .sbox input { flex: 1; max-width: 1100px; font: 32px var(--sans); color: var(--ink); background: var(--panel2); border: 0; border-radius: 14px; padding: 16px 24px; outline: none; }
   .sbox input.focus, .sbox input:focus { box-shadow: 0 0 0 5px var(--amber); }
   .sbox .muted { color: var(--muted); font-size: 22px; }
-  .chips { display: flex; gap: 12px; padding: 12px 64px 14px; overflow-x: auto; }
-  .chip { flex: none; border: 0; border-radius: 999px; background: var(--panel2); padding: 11px 24px; font-size: 24px; cursor: pointer; outline: none; white-space: nowrap;
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 64px 14px; }
+  .chip { flex: none; border: 0; border-radius: 999px; background: var(--panel2); padding: 9px 22px; font-size: 23px; cursor: pointer; outline: none; white-space: nowrap;
           transition: transform .12s ease, box-shadow .12s ease; }
   .chip.go { background: #3a3029; } .chip.play { background: rgba(224,160,80,.22); }
   .chip.focus, .chip:hover { background: var(--ink); color: #1b1512; box-shadow: 0 0 0 4px var(--amber); transform: scale(1.05); }
@@ -106,6 +111,15 @@
   #osd .ctl button { border: 0; background: rgba(255,255,255,.14); border-radius: 14px; padding: 14px 30px; font-size: 30px; cursor: pointer; outline: none; }
   #osd .ctl button.focus, #osd .ctl button:hover { background: var(--ink); color: #111; }
   #osd .keys { margin-left: auto; font-size: 22px; color: var(--muted); }
+  /* music carries on while you browse: a bar at the bottom, and "♫ Now playing" in the menu to open the player again */
+  #mini { cursor: pointer; }
+  #mini { position: fixed; left: 64px; right: 64px; bottom: 20px; z-index: 6; display: none; align-items: center; gap: 22px; padding: 14px 22px;
+          background: rgba(34,30,27,.97); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  #mini.on { display: flex; }
+  #mini img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--panel2); }
+  #mini .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #mini .s { color: var(--muted); font-size: 20px; }
+  #mini .grow { flex: 1; min-width: 0; } #mini .k { color: var(--muted); font-size: 20px; white-space: nowrap; }
+  body.minion main { padding-bottom: 140px; } body.minion .hint { display: none; }
   #toast { position: fixed; left: 50%; top: 40px; transform: translateX(-50%); background: var(--panel2); padding: 16px 30px; border-radius: 14px;
            z-index: 20; opacity: 0; transition: opacity .2s; font-size: 28px; pointer-events: none; }
   #toast.on { opacity: 1; }
@@ -117,6 +131,7 @@
   <button class="nav" data-nav="search" type="button">Search</button>
   <button class="nav" data-nav="home" type="button">Home</button>
   <button class="nav" data-nav="browse" type="button">Browse</button>
+  <button class="nav" data-nav="kids" type="button">Kids</button>
   <button class="nav" data-nav="shows" type="button">Shows</button>
   <button class="nav" data-nav="type:Film" type="button">Films</button>
   <button class="nav" data-nav="music" type="button">Music</button>
@@ -126,6 +141,8 @@
 <main id="main"><p class="empty">Loading…</p></main>
 <div class="hint" id="hint">◀ ▶ ▲ ▼ move · OK play or open · Back go back · ▲ from the top row for the menu</div>
 <div id="toast"></div>
+<div id="mini"><img id="mCover" alt=""><div class="grow"><div class="t" id="mTitle"></div><div class="s" id="mSub"></div></div>
+  <div class="k" id="mKeys">⏯ pause · ▲▼ channel: previous / next · ■ stop · ♫ Now playing in the menu</div></div>
 
 <div id="pshow"><img id="psA" alt=""><img id="psB" alt=""><div class="cap" id="psCap"></div><div class="hint" id="psHint">◀ ▶ previous / next · OK pause · Back to leave</div></div>
 <div id="player">
@@ -214,18 +231,18 @@
     if (v.name === 'home') p = Promise.all([get('/api/tv/home'), get('/api/tv/mixes').catch(function () { return { mixes: [] }; }),
                                             get('/api/tv/browse').catch(function () { return { types: [], genres: [] }; })]).then(function (res) {
       var out = [], hr = res[0].rows, mx = res[1].mixes, br = res[2];
-      // quick picks right at the top: one press plays a mix, or jumps to a section or genre
+      // one block of quick picks at the top: resume, then every kind of thing ("Nature & science", "Comedy"…) and every
+      // decade, so the first screen reaches the whole library. The menu above already has Search, Shows, Films and so on.
       var quick = [];
       var cw = hr.filter(function (r) { return r.title === 'Continue watching'; })[0];
       if (cw && cw.items[0]) { var c0 = cw.items[0]; quick.push({ title: '▶ Resume ' + (c0.show || c0.title), kind: 'play', act: function () { playItems([c0], 0); } }); }
-      mx.slice(0, 6).forEach(function (m) { quick.push({ title: '▶ ' + m.title, kind: 'play', act: function () { playMix(m.key, m.title); } }); });
-      [['Search', 'search'], ['Shows', 'shows'], ['Films', 'type:Film'], ['Music', 'music'], ['All genres', 'browse']].forEach(function (x) {
-        quick.push({ title: x[0], kind: 'go', act: function () { navTo(x[1]); } }); });
+      if (br.kids && br.kids.count) quick.push({ title: 'Kids', kind: 'play', act: function () { navTo('kids'); } });
+      var fams = ((br.families || []).length ? br.families : br.genres.slice(0, 10)).filter(function (g) { return g.name !== 'Kids'; });
+      fams.forEach(function (g) { quick.push({ title: g.name, act: function () { openSection('genre:' + g.name, g.name); } }); });
+      (br.decades || []).slice(0, 7).forEach(function (d) { quick.push({ title: d.name, kind: 'go', act: function () { openSection('decade:' + d.decade, d.name); } }); });
+      quick.push({ title: 'All genres ›', kind: 'go', act: function () { navTo('browse'); } });
       out.push(res[0].offline_note ? { chips: true, title: 'Drive unplugged', note: res[0].offline_note, items: quick } : { chips: true, items: quick });
-      if (br.genres.length || br.types.length) out.push({ chips: true, title: 'Genres and types', items: br.genres.slice(0, 12).map(function (g) {
-        return { title: g.name + '  ' + g.count, act: function () { openSection('genre:' + g.name, g.name); } }; }).concat(br.types.map(function (t) {
-        return { title: t.name + '  ' + t.count, act: function () { openSection('type:' + t.name, t.name); } }; })) });
-      if (cw) out.push({ title: 'Continue watching', items: cw.items.map(function (e) { return entryTile(e, true); }) });
+      if (cw) out.push({ title: 'Continue watching', items: cw.items.map(function (e) { var t = entryTile(e); t.cw = true; return t; }) });
       if (mx.length) out.push({ title: 'Play a mix', note: 'one press and it plays', items: mx.map(mixTile) });
       hr.forEach(function (row) { if (row.title !== 'Continue watching') out.push({ title: row.title, items: row.items.map(function (e) { return entryTile(e); }), more: row.section }); });
       out.push({ title: 'Also', items: [
@@ -240,15 +257,18 @@
         var vids = res[0].items || [], albums = res[1].albums || [];
         var out = [{ search: true, items: [{ title: 'search' }], note: q.length < 2 ? 'Press OK to type' : (vids.length + albums.length ? '' : 'Nothing found for “' + q + '”') }];
         var shows = vids.filter(function (e) { return e.group === 'show'; }), single = vids.filter(function (e) { return e.group !== 'show'; });
-        if (shows.length) out.push({ title: 'Shows and channels', items: shows.map(function (e) { return entryTile(e); }) });
-        if (single.length) out.push({ title: 'Videos', items: single.map(function (e) { return entryTile(e); }) });
-        if (albums.length) out.push({ title: 'Music', items: albums.map(function (a) { return { title: a.album, sub: a.album_artist, pic: a.cover_url, sq: true, act: function () { openAlbum(a.id); } }; }) });
+        if (shows.length) out.push({ title: 'Shows and channels', full: true, items: shows.map(function (e) { return entryTile(e); }) });
+        if (single.length) out.push({ title: 'Videos', full: true, items: single.map(function (e) { return entryTile(e); }) });
+        if (albums.length) out.push({ title: 'Music', full: true, items: albums.map(function (a) { return { title: a.album, sub: a.album_artist, pic: a.cover_url, sq: true, act: function () { openAlbum(a.id); } }; }) });
         return out;
       });
     }
     else if (v.name === 'browse') p = Promise.all([get('/api/tv/browse'), get('/api/tv/mixes').catch(function () { return { mixes: [] }; })]).then(function (res) {
-      return [{ title: 'By type', items: res[0].types.map(function (t) { return catTile('type', t); }) },
-              { title: 'By genre', items: res[0].genres.map(function (g) { return catTile('genre', g); }) },
+      return [{ title: 'By kind', full: true, items: (res[0].families || []).map(function (t) { return catTile('genre', t); }) },
+              { title: 'By type', full: true, items: res[0].types.map(function (t) { return catTile('type', t); }) },
+              { title: 'By decade', full: true, items: (res[0].decades || []).map(function (d) { return { title: d.name, sub: d.count + ' video' + (d.count === 1 ? '' : 's'), pics: d.pics, ph: d.name, cat: true,
+                act: function () { openSection('decade:' + d.decade, d.name); } }; }) },
+              { title: 'Every genre', full: true, items: res[0].genres.map(function (g) { return catTile('genre', g); }) },
               { title: 'Play a mix', items: res[1].mixes.map(mixTile) }];
     });
     else if (v.name === 'music') p = Promise.all([get('/api/music/playlists').catch(function () { return {}; }), get('/api/music/albums?sort=recent&limit=40').catch(function () { return { albums: [] }; })]).then(function (res) {
@@ -287,26 +307,45 @@
       ] }];
       d.seasons.forEach(function (s) {
         var w = s.items.filter(function (i) { return i.watched; }).length;
-        out.push({ title: s.season == null ? (d.seasons.length > 1 ? 'Other episodes' : (d.summary.channel ? 'Videos' : 'Episodes')) : 'Season ' + s.season,
+        out.push({ title: s.season == null ? (d.seasons.length > 1 ? 'Other episodes' : (d.summary.channel ? 'Videos' : 'Episodes')) : 'Season ' + s.season, full: true,
           count: w === s.items.length ? '✓ all watched' : w ? w + ' of ' + s.items.length + ' watched' : s.items.length + (s.items.length === 1 ? ' episode' : ' episodes'), items: s.items.map(function (e) {
             var t = entryTile(e); t.title = (epLabel(e) ? epLabel(e) + ' · ' : '') + e.title; t.sub = [mins(e.duration), e.year].filter(Boolean).join(' · ');
             t.act = function () { playItems(all, all.indexOf(e)); }; return t; }) });
       });
       return out;
     });
+    else if (v.name === 'list') p = Promise.resolve([{ title: '', full: true, items: v.items }]);
     else {
       var key = v.name === 'section' ? v.key : v.name;
-      var mixKey = /^(type|genre):/.test(key) ? key : null;
+      if (key === 'kids') key = 'genre:Kids';   // Kids: every kids' show and film, and only there
+      var mixKey = /^(type|genre|decade):/.test(key) ? key : null;
       p = get('/api/tv/section?name=' + encodeURIComponent(key)).then(function (d) {
-        var out = d.rows.map(function (row) { return { title: row.title, items: row.items.map(function (e) { return entryTile(e); }) }; });
+        var out = d.rows.map(function (row) { return { title: row.title, full: d.rows.length === 1, items: row.items.map(function (e) { return entryTile(e); }) }; });
         if (mixKey) out.unshift({ title: '', buttons: true, items: [
           { title: '▶ Play all', btn: 'pri', act: function () { playMix(mixKey, v.title); } },
           { title: 'Shuffle', btn: '', act: function () { playMix(mixKey, v.title, true); } }] });
         return out;
       });
     }
-    return p.then(function (r) { rows = r.filter(function (x) { return x.items.length; }); draw(); })
+    return p.then(function (r) { rows = r.filter(function (x) { return x.items.length; }); rows.forEach(oneLine); draw(); })
       .catch(function (e) { $('#main').innerHTML = '<p class="empty">Couldn\'t load this: ' + esc(e.message) + '</p>'; rows = []; });
+  }
+
+  // A row shows one line of tiles that fits the screen, ending in "See all" when there are more. No sideways scrolling.
+  var PER_LINE = { big: 5, sq: 8, cat: 7, sm: 7, '': 6 };
+  function tileKind(t) { return t.big ? 'big' : t.sq ? 'sq' : t.cat ? 'cat' : t.sm ? 'sm' : ''; }
+  function oneLine(r) {
+    if (r.full || r.chips || r.buttons || r.search || !r.items.length) return;
+    if (view.name === 'home') r.items.forEach(function (t) { if (!tileKind(t) && !t.cw) t.sm = true; });   // smaller tiles: more on the screen
+    var kind = tileKind(r.items[0]), per = PER_LINE[kind] || 6;
+    if (r.items.length <= per) return;
+    var all = r.items, title = r.title || view.title || 'All', more = r.more;
+    r.items = all.slice(0, per - 1);
+    var tm = { title: 'See all', sub: all.length + ' in ' + title, ph: 'See all ›', more: true,
+      act: function () { if (more) openSection(more, title); else show({ name: 'list', title: title, items: all, nav: view.nav || view.name }, true); } };
+    tm[kind || 'x'] = true;
+    r.items.push(tm);
+    r.count = r.count || (all.length + '');
   }
 
   // ================================================================ drawing
@@ -322,7 +361,7 @@
   }
   function tileHtml(t, r, c) {
     if (t.btn != null) return '<button class="btn ' + t.btn + '" data-r="' + r + '" data-c="' + c + '" type="button">' + esc(t.title) + '</button>';
-    var cls = t.big ? 'big' : t.sq ? 'sq' : t.cat ? 'cat' : '';
+    var cls = tileKind(t) + (t.more ? ' more' : '');
     return '<button class="tile ' + cls + '" data-r="' + r + '" data-c="' + c + '" type="button">' + picHtml(t) +
       (t.play ? '<span class="play">▶ Play</span>' : '') + (t.badge ? '<span class="badge">' + esc(t.badge) + '</span>' : '') +
       (t.tag ? '<span class="tag">' + esc(t.tag) + '</span>' : '') + (t.seen ? '<span class="seen">✓ watched</span>' : '') +
@@ -338,8 +377,8 @@
         '<h2>' + esc(d.show) + '</h2><div class="m">' + esc([sm.type, d.year, sm.count ? sm.count + (sm.channel ? ' videos' : sm.count === 1 ? ' episode' : ' episodes') : ''].filter(Boolean).join(' · ')) + '</div>' +
         (d.about ? '<p>' + esc(d.about) + '</p>' : '') + '</div></section>';
     } else {
-      var titles = { browse: 'Browse', shows: 'Shows', 'type:Film': 'Films', music: 'Music', photos: 'Photos' };
-      var tt = view.name === 'section' ? view.title : titles[view.name];
+      var titles = { kids: 'Kids', browse: 'Browse', shows: 'Shows', 'type:Film': 'Films', music: 'Music', photos: 'Photos' };
+      var tt = view.name === 'section' || view.name === 'list' ? view.title : titles[view.name];
       if (tt) head = '<div class="title">' + esc(tt) + '</div>';
     }
     $('#main').innerHTML = head + (rows.map(function (r, i) {
@@ -348,13 +387,13 @@
         r.items.map(function (t, c) { return '<button class="chip ' + (t.kind || '') + '" data-r="' + i + '" data-c="' + c + '" type="button">' + esc(t.title) + '</button>'; }).join('') + '</div></section>';
       if (r.buttons) return '<section class="row" data-row="' + i + '"><div class="acts">' + r.items.map(function (t, c) { return tileHtml(t, i, c); }).join('') + '</div></section>';
       return '<section class="row" data-row="' + i + '">' + (r.title ? '<h2>' + esc(r.title) + (r.count ? '<small>' + esc(r.count) + '</small>' : r.note ? '<small>' + esc(r.note) + '</small>' : '') + '</h2>' : '') +
-        '<button class="paddle l" data-pad="-1" type="button" tabindex="-1">‹</button><div class="track">' +
-        r.items.map(function (t, c) { return tileHtml(t, i, c); }).join('') +
-        '</div><button class="paddle r" data-pad="1" type="button" tabindex="-1">›</button></section>';
+        '<div class="track">' + r.items.map(function (t, c) { return tileHtml(t, i, c); }).join('') + '</div></section>';
     }).join('') || '<p class="empty">Nothing here yet. Add a drive in the Library on the computer.</p>');
     if (fr >= rows.length) fr = rows.length ? 0 : -1;
+    $$('#main .track, #main .chips, #main .acts').forEach(function (b) { b.onclick = noop; });
     focus(false);
   }
+  function noop() {}
 
   // ================================================================ focus (remote) and pointer
   function els(r) { return $$('[data-r="' + r + '"]'); }
@@ -377,12 +416,9 @@
     if (fr < 0) { window.scrollTo(0, 0); return; }
     var sec = closest(el, '.row');
     var top = sec.getBoundingClientRect().top + window.pageYOffset;
-    window.scrollTo(0, fr <= 1 ? 0 : Math.max(0, top - 100));
-    var track = el.parentNode;
-    if (track.className.indexOf('track') >= 0) {
-      if (el.offsetLeft - 64 < track.scrollLeft) track.scrollLeft = Math.max(0, el.offsetLeft - 160);
-      else if (el.offsetLeft + el.offsetWidth + 64 > track.scrollLeft + track.clientWidth) track.scrollLeft = el.offsetLeft + el.offsetWidth + 160 - track.clientWidth;
-    }
+    var elTop = el.getBoundingClientRect().top + window.pageYOffset;
+    var first = elTop - top < 90;   // the tile is on the first line of its row: show the row's title too
+    window.scrollTo(0, first ? (fr <= 1 ? 0 : Math.max(0, top - 100)) : Math.max(0, elTop - 130));
   }
   function centerX(el) { var b = el.getBoundingClientRect(); return b.left + b.width / 2; }
   function move(dr, dc) {
@@ -392,12 +428,30 @@
       return;
     }
     if (dc) { var n = (fc[fr] || 0) + dc; if (n < 0 || n >= rows[fr].items.length) return; fc[fr] = n; return focus(); }
-    var from = current(), x = from ? centerX(from) : 0, to = fr + dr;
+    var from = current(), x = from ? centerX(from) : 0, y = from ? from.getBoundingClientRect().top : 0;
+    // first another line of the same grid, above or below
+    var line = lineNear(els(fr), y, dr);
+    if (line) { fc[fr] = nearestX(line, x); return focus(); }
+    var to = fr + dr;
     if (to < 0) { fr = -1; var on = navs().map(function (b) { return b.classList.contains('on'); }).indexOf(true); navIdx = on < 0 ? 0 : on; return focus(); }
     if (to >= rows.length) return;
-    var best = fc[to] || 0, bd = 1e9;  // the tile in the next row nearest to where we are
-    els(to).forEach(function (el, i) { var b = el.getBoundingClientRect(); if (b.right < 0 || b.left > window.innerWidth) return; var dd = Math.abs(centerX(el) - x); if (dd < bd) { bd = dd; best = i; } });
-    fr = to; fc[fr] = best; focus();
+    // then the nearest line of the next row: its first line going down, its last line going up
+    var list = els(to), tops = list.map(function (el) { return el.getBoundingClientRect().top; });
+    var edge = dr > 0 ? Math.min.apply(null, tops) : Math.max.apply(null, tops);
+    fr = to; fc[fr] = nearestX(list.filter(function (el, i) { return Math.abs(tops[i] - edge) < 30; }), x); focus();
+  }
+  // the tiles on the next line up or down from y, inside one row (null when y is on its first or last line)
+  function lineNear(list, y, dir) {
+    var best = null;
+    list.forEach(function (el) { var t = el.getBoundingClientRect().top; if (dir > 0 ? t > y + 30 : t < y - 30) {
+      if (best === null || (dir > 0 ? t < best - 1 : t > best + 1)) best = t; } });
+    if (best === null) return null;
+    return list.filter(function (el) { return Math.abs(el.getBoundingClientRect().top - best) < 30; });
+  }
+  function nearestX(list, x) {
+    var best = list[0], bd = 1e9;
+    list.forEach(function (el) { var d = Math.abs(centerX(el) - x); if (d < bd) { bd = d; best = el; } });
+    return best ? +best.getAttribute('data-c') : 0;
   }
   function activate() {
     if (fr < 0) return navTo(navs()[navIdx].getAttribute('data-nav'));
@@ -448,24 +502,46 @@
   $('#pshow').addEventListener('click', function () { psKey('right'); });
 
   function navTo(n) {
+    if (n === 'nowplaying') return reopen();
     stack = [];
     show({ name: n, nav: n }, false).then(function () { fr = rows.length ? 0 : -1; focus(false); });
   }
 
-  document.addEventListener('mouseover', function (e) {
-    if (mode) return;
-    var el = closest(e.target, '[data-r], .nav'); if (!el) return;
+  // The Samsung browser's pointer. The highlight follows it only when it really moves: when an arrow press scrolls the
+  // page under a still pointer, the browser reports a "move" onto whatever is now underneath, which used to steal the
+  // highlight. Over the gaps in a row the highlight stays on the nearest tile, so OK there opens what is highlighted.
+  var lastKey = 0, mx = -1, my = -1;
+  function nearestIn(r, x, y) {
+    var best = null, bd = 1e9;
+    els(r).forEach(function (el) { var b = el.getBoundingClientRect(); var dy = y == null ? 0 : Math.max(0, b.top - y, y - b.bottom);
+      var d = Math.abs(b.left + b.width / 2 - x) + dy * 3; if (d < bd) { bd = d; best = el; } });
+    return best;
+  }
+  function rowBox(t) { var box = closest(t, '.track, .chips, .acts'); return box && closest(box, '.row'); }
+  function pointAt(e) {
+    if ((mode && !bg) || ps.list.length || Date.now() - lastKey < 700) return;
+    var el = closest(e.target, '[data-r], .nav');
+    if (!el) { var sec = rowBox(e.target); el = sec && nearestIn(+sec.getAttribute('data-row'), e.clientX, e.clientY); }
+    if (!el || el.classList.contains('focus')) return;
     if (el.className.indexOf('nav') >= 0) { fr = -1; navIdx = navs().indexOf(el); }
     else { fr = +el.getAttribute('data-r'); fc[fr] = +el.getAttribute('data-c'); }
     focus(false);
+  }
+  document.addEventListener('mousemove', function (e) {
+    if (e.clientX === mx && e.clientY === my) return;   // the page moved, not the pointer
+    mx = e.clientX; my = e.clientY; pointAt(e);
   });
   document.addEventListener('click', function (e) {
-    if (mode) return;
-    var pad = closest(e.target, '[data-pad]');
-    if (pad) { var tr = pad.parentNode.querySelector('.track'); tr.scrollLeft += (+pad.getAttribute('data-pad')) * 1200; return; }
+    if (mode && !bg) return;
+    if (closest(e.target, '#mini')) return reopen();   // the music bar opens the player again
     var nav = closest(e.target, '.nav');
     if (nav) { navIdx = navs().indexOf(nav); return navTo(nav.getAttribute('data-nav')); }
-    var el = closest(e.target, '[data-r]'); if (!el) return;
+    var el = closest(e.target, '[data-r]');
+    if (!el) {   // a gap in a row: the highlighted item if it is in this row, otherwise the nearest one
+      var sec = rowBox(e.target); if (!sec) return;
+      var r = +sec.getAttribute('data-row');
+      el = fr === r ? current() : nearestIn(r, e.clientX, e.clientY); if (!el) return;
+    }
     fr = +el.getAttribute('data-r'); fc[fr] = +el.getAttribute('data-c'); focus(false); activate();
   });
 
@@ -501,15 +577,42 @@
     startQueue(list, Math.max(0, i), 'video');
   }
   function osd() { $('#osd').classList.remove('hide'); clearTimeout(osdT); osdT = setTimeout(function () { if (!v.paused) { $('#osd').classList.add('hide'); oc = -1; ctlFocus(); } }, 5000); }
+  // ---- music in the background: Back from the music player keeps it playing while you browse
+  var bg = false;
+  function miniDraw() {
+    var t = queue[qi]; if (!bg || !t) return;
+    $('#mTitle').textContent = (v.paused ? '❚❚ ' : '♫ ') + t.title; $('#mSub').textContent = t.sub || '';
+    $('#mCover').src = t.cover || '/app/icon.svg';
+  }
+  function toBackground(fromHistory) {
+    bg = true; $('#player').className = ''; document.body.classList.add('minion'); $('#mini').className = 'on'; miniDraw();
+    if (!$('#npNav')) { var b = document.createElement('button'); b.className = 'nav'; b.id = 'npNav'; b.type = 'button'; b.setAttribute('data-nav', 'nowplaying'); b.textContent = '♫ Now playing';
+      $('#clock').parentNode.insertBefore(b, $('#clock')); }
+    if (window.MediaLabPlay) MediaLabPlay.exitFullscreen();
+    if (!fromHistory && history.state && history.state.player) { ignorePop = true; try { history.back(); } catch (e) { ignorePop = false; } }
+    var keep = { fr: fr, fc: fc.slice(), y: window.pageYOffset };
+    load().then(function () { fr = keep.fr; fc = keep.fc; focus(false); window.scrollTo(0, keep.y); });
+    report(true);
+  }
+  function fg() {   // the player is on screen again (or nothing plays): no music bar
+    bg = false; document.body.classList.remove('minion'); $('#mini').className = '';
+    var b = $('#npNav'); if (b) { if (fr < 0) { fr = rows.length ? 0 : -1; } b.parentNode.removeChild(b); }
+  }
+  function reopen() {
+    if (!mode) return fg();
+    fg(); $('#player').className = 'on' + (mode === 'audio' ? ' audio' : '');
+    try { history.pushState({ player: 1 }, ''); } catch (e) {}
+    osd();
+  }
   function startQueue(list, i, kind) {
-    queue = list; qi = i; mode = kind; oc = -1; ctlFocus();
+    queue = list; qi = i; mode = kind; oc = -1; ctlFocus(); fg();
     $('#player').className = 'on' + (kind === 'audio' ? ' audio' : '');
     try { history.pushState({ player: 1 }, ''); } catch (e) {}
     if (window.MediaLabPlay) MediaLabPlay.fullscreen($('#player'));  // pressed OK or clicked, so the browser allows it
     start();
   }
   function start() {
-    var t = queue[qi]; if (!t) return closePlayer();
+    var t = queue[qi]; if (!t) return closePlayer(false, true);
     // the original file when the TV can play it; otherwise the picture copied untouched, or converted at full size
     t.plan = t.item && window.MediaLabPlay ? MediaLabPlay.plan(t.item) : { mode: 'direct', url: function () { return t.url; } };
     t.mode = t.mode || t.plan.mode; t.offset = t.mode === 'direct' ? 0 : (t.resume > 30 ? t.resume : 0);
@@ -522,7 +625,7 @@
     qText();
     v.onloadedmetadata = function () { if (t.mode === 'direct' && t.resume > 30 && t.resume < (v.duration || 1e9) - 30) { try { v.currentTime = t.resume; } catch (e) {} } };
     var pr = v.play(); if (pr && pr.catch) pr.catch(function (e) { if (e && e.name === 'NotAllowedError') toast('Press OK on the TV remote to start playing'); report(true); });
-    osd(); report(true);
+    osd(); report(true); miniDraw();
   }
   // the line under the title ("2 of 9") and, for music, what plays next; also after a phone changes the queue
   function qText() {
@@ -530,9 +633,11 @@
     $('#oSub').textContent = (t.sub || '') + (queue.length > 1 ? '  ·  ' + (qi + 1) + ' of ' + queue.length : '');
     if (mode === 'audio') { var n = queue[qi + 1]; $('#aNext').textContent = n ? 'Next: ' + n.title : ''; }
   }
-  function closePlayer(fromHistory) {
+  function closePlayer(fromHistory, force) {
     if (!mode) return;
-    save(); clearInterval(upT); upT = null; $('#upnext').style.display = 'none';
+    if (!force && mode === 'audio' && !bg && queue[qi] && !v.ended) return toBackground(fromHistory);
+    if (bg) fromHistory = true;
+    fg(); save(); clearInterval(upT); upT = null; $('#upnext').style.display = 'none';
     v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {}
     mode = null; $('#player').className = ''; report(true);
     if (window.MediaLabPlay) MediaLabPlay.exitFullscreen();
@@ -553,8 +658,8 @@
     var t = queue[qi];
     if (mode === 'audio' && t && t.musicId && counted !== t.musicId && v.currentTime >= 30) { counted = t.musicId; post('/api/music/played/' + t.musicId).catch(function () {}); }
   });
-  v.addEventListener('play', function () { $('#ppBtn').textContent = 'Pause'; report(); });
-  v.addEventListener('pause', function () { $('#ppBtn').textContent = 'Play'; osd(); report(); });
+  v.addEventListener('play', function () { $('#ppBtn').textContent = 'Pause'; report(); miniDraw(); });
+  v.addEventListener('pause', function () { $('#ppBtn').textContent = 'Play'; osd(); report(); miniDraw(); });
   var upT = null, upN = 0;
   function upNext() {
     var n = queue[qi + 1]; if (!n) return closePlayer();
@@ -562,7 +667,7 @@
     clearInterval(upT); upT = setInterval(function () { upN--; $('#upN').textContent = upN; if (upN <= 0) upGo(true); }, 1000);
   }
   function upGo(play) { clearInterval(upT); upT = null; $('#upnext').style.display = 'none'; if (play) { qi++; start(); } else closePlayer(); }
-  v.addEventListener('ended', function () { if (mode === 'video') { save(true); if (qi < queue.length - 1) return upNext(); } if (qi < queue.length - 1) { qi++; start(); } else closePlayer(); });
+  v.addEventListener('ended', function () { if (mode === 'video') { save(true); if (qi < queue.length - 1) return upNext(); } if (qi < queue.length - 1) { qi++; start(); } else closePlayer(false, true); });
   v.addEventListener('error', function () {
     if (!mode) return;
     var t = queue[qi], nm = t && t.plan && t.item && window.MediaLabPlay ? MediaLabPlay.next(t.mode) : null;
@@ -577,7 +682,7 @@
     t.offset = to; v.src = t.plan.url(to, t.mode); var p = v.play(); if (p && p.catch) p.catch(function () {});
   }
   function pctl(a) {
-    osd();
+    if (!bg) osd();
     if (a === 'back') return closePlayer();
     if (a === 'pp') { if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
     if (a === 'rw') seek(cur() - (mode === 'video' && queue[qi] && queue[qi].mode !== 'direct' ? 30 : 15));
@@ -590,6 +695,7 @@
   $('#oCtl').addEventListener('click', function (e) { var b = closest(e.target, '[data-p]'); if (b) pctl(b.getAttribute('data-p')); });
   $('#oProg').addEventListener('click', function (e) { var r = this.getBoundingClientRect(); if (dur()) seek((e.clientX - r.left) / r.width * dur()); osd(); });
   $('#player').addEventListener('mousemove', osd);
+  v.onclick = noop; $('#player .audioview').onclick = noop; $('#pshow').onclick = noop;   // clickable for the Samsung pointer
   $('#player').addEventListener('click', function (e) { if (e.target === v || closest(e.target, '.audioview')) pctl('pp'); });
 
   // ================================================================ phones as the remote
@@ -601,8 +707,10 @@
     return id;
   })();
   var rSeq = -1, repT = null, repAt = 0;
+  try { var sv = parseFloat(localStorage.getItem('medialab.tvVolume')); if (sv >= 0 && sv <= 1) v.volume = sv; } catch (e) {}
+  v.addEventListener('volumechange', function () { report(); });
   function rState() {
-    return { mode: mode, index: qi, position: mode ? cur() : 0, duration: mode ? dur() : 0, paused: !!v.paused, slideshow: !!ps.list.length,
+    return { mode: mode, index: qi, position: mode ? cur() : 0, duration: mode ? dur() : 0, paused: !!v.paused, slideshow: !!ps.list.length, volume: Math.round(v.volume * 100) / 100, muted: !!v.muted,
       queue: mode ? queue.slice(0, 500).map(function (t) {
         return { id: t.hubId != null ? t.hubId : t.musicId != null ? t.musicId : null, title: String(t.title || '').slice(0, 300),
                  sub: String(t.sub || '').slice(0, 300), pic: t.cover || (t.item && t.item.thumb_url) || null }; }) : [] };
@@ -630,8 +738,10 @@
       if (!list.length) return;
       if (c.where === 'now' || !mode || mode !== c.kind) {
         if (ps.list.length) psKey('back');
-        if (mode) { save(); rUpStop(); queue = list; qi = Math.min(c.start || 0, list.length - 1); mode = c.kind; oc = -1; ctlFocus();
-                    $('#player').className = 'on' + (c.kind === 'audio' ? ' audio' : ''); start(); }
+        if (mode && bg && c.kind === 'audio') { rUpStop(); queue = list; qi = Math.min(c.start || 0, list.length - 1); start(); }   // keep browsing
+        else if (mode) { save(); rUpStop(); var wasBg = bg; fg(); queue = list; qi = Math.min(c.start || 0, list.length - 1); mode = c.kind; oc = -1; ctlFocus();
+                    $('#player').className = 'on' + (c.kind === 'audio' ? ' audio' : '');
+                    if (wasBg) { try { history.pushState({ player: 1 }, ''); } catch (e) {} } start(); }
         else startQueue(list, Math.min(c.start || 0, list.length - 1), c.kind);
         toast('Playing from a phone');
       } else {
@@ -641,7 +751,19 @@
       }
       return report(true);
     }
-    if (a === 'stop') { if (ps.list.length) psKey('back'); if (mode) closePlayer(); return report(true); }
+    if (a === 'stop') { if (ps.list.length) psKey('back'); if (mode) closePlayer(false, true); return report(true); }
+    if (a === 'volume' || a === 'mute') {   // the player's own volume: it can go up to the TV set's volume, not past it
+      if (a === 'volume') { v.volume = Math.max(0, Math.min(1, +c.to || 0)); v.muted = false; } else v.muted = !v.muted;
+      try { localStorage.setItem('medialab.tvVolume', String(v.volume)); } catch (e) {}
+      toast(v.muted ? '🔇 Sound off' : '🔊 Volume ' + Math.round(v.volume * 100) + '%');
+      return report(true);
+    }
+    if (a === 'clear' && mode) { queue.splice(qi + 1); qText(); miniDraw(); return report(true); }
+    if (a === 'shuffle' && mode) {
+      var rest = queue.splice(qi + 1);
+      for (var si = rest.length - 1; si > 0; si--) { var sj = Math.floor(Math.random() * (si + 1)), tmp = rest[si]; rest[si] = rest[sj]; rest[sj] = tmp; }
+      queue = queue.concat(rest); qText(); return report(true);
+    }
     if (ps.list.length && !mode) { var pk = { pp: 'pp', play: 'play', pause: 'pause', next: 'right', prev: 'left', ff: 'right', rw: 'left' }[a]; if (pk) psKey(pk); return; }
     if (!mode) return;
     if (a === 'play') { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
@@ -650,7 +772,7 @@
     else if (a === 'jump') { if (c.index < queue.length && c.index !== qi) { save(); rUpStop(); qi = c.index; start(); } }
     else if (a === 'remove') {
       if (c.index >= queue.length) return;
-      if (c.index === qi) { save(); rUpStop(); queue.splice(qi, 1); if (qi < queue.length) start(); else return closePlayer(); }
+      if (c.index === qi) { save(); rUpStop(); queue.splice(qi, 1); if (qi < queue.length) start(); else return closePlayer(false, true); }
       else { queue.splice(c.index, 1); if (c.index < qi) qi--; qText(); }
     }
     else if (a === 'move') {
@@ -691,9 +813,15 @@
   var NAMES = { ArrowLeft: 'left', Left: 'left', ArrowRight: 'right', Right: 'right', ArrowUp: 'up', Up: 'up', ArrowDown: 'down', Down: 'down',
                 Enter: 'ok', Accept: 'ok', Select: 'ok', Escape: 'back', Backspace: 'back', GoBack: 'back', BrowserBack: 'back', XF86Back: 'back',
                 MediaPlayPause: 'pp', MediaPlay: 'play', MediaPause: 'pause', MediaRewind: 'rw', MediaFastForward: 'ff', MediaStop: 'stop' };
+  // /tv?keys=1 shows what each button on the remote sends, for checking a new TV or remote.
+  var keyLog = /[?&]keys=1/.test(location.search) ? [] : null;
+  if (keyLog) { var kl = document.createElement('div'); kl.id = 'keylog'; kl.textContent = 'Press a button on the remote'; document.body.appendChild(kl); }
   document.addEventListener('keydown', function (e) {
-    var k = NAMES[e.key] || KEY[e.keyCode]; if (!k) return;
-    if (e.target && e.target.tagName === 'INPUT' && !mode) {
+    var k = NAMES[e.key] || KEY[e.keyCode];
+    if (keyLog) { keyLog.unshift('key ' + JSON.stringify(e.key) + '  code ' + e.keyCode + '  -> ' + (k || 'ignored')); keyLog.length = Math.min(keyLog.length, 8); $('#keylog').textContent = keyLog.join('\n'); }
+    if (!k) return;
+    lastKey = Date.now();
+    if (e.target && e.target.tagName === 'INPUT' && (!mode || bg)) {
       // typing: left/right/backspace edit the text; down or OK goes to the results; Back leaves the box
       if (k === 'left' || k === 'right' || (k === 'back' && e.keyCode === 8)) return;
       e.preventDefault(); e.target.blur();
@@ -704,10 +832,18 @@
     }
     e.preventDefault();
     if (ps.list.length) return psKey(k);
-    if (mode) {
+    if (mode && bg) {   // music playing behind the menus: the media keys work it, everything else browses
+      var mk = { pp: 'pp', play: 'play', pause: 'pause', rw: 'rw', ff: 'ff', chup: 'prev', chdown: 'next' }[k];
+      if (k === 'stop') return closePlayer(false, true);
+      if (mk === 'play') { var pq = v.play(); if (pq && pq.catch) pq.catch(function () {}); return; }
+      if (mk === 'pause') return v.pause();
+      if (mk) return pctl(mk);
+    }
+    if (mode && !bg) {
       if (upT) { if (k === 'ok' || k === 'right' || k === 'down') return upGo(true); if (k === 'back' || k === 'stop') return upGo(false); return; }
       osd();
-      if (k === 'back' || k === 'stop') return closePlayer();
+      if (k === 'back') return closePlayer();
+      if (k === 'stop') return closePlayer(false, true);
       if (oc >= 0) {  // moving along the on-screen buttons
         var n = $$('#oCtl button').length;
         if (k === 'left') { oc = Math.max(0, oc - 1); return ctlFocus(); }
@@ -734,7 +870,7 @@
   var ignorePop = false;
   window.addEventListener('popstate', function () {
     if (ignorePop) { ignorePop = false; return; }
-    if (mode) return closePlayer(true);
+    if (mode && !bg) return closePlayer(true);
     if (stack.length) back();
   });
 

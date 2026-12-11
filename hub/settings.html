@@ -110,6 +110,95 @@
   .toast.on { opacity: 1; } .toast.bad { border-color: var(--terra); }
   dialog { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 14px; padding: 18px; width: min(460px, 92vw); }
   dialog::backdrop { background: rgba(0,0,0,.6); }
+  
+  .rbar { align-items: center; }
+  .rbar > input[type=search] { flex: 1; max-width: 320px; }
+  .rbar label { margin-left: 4px; }
+  .rprog { display: grid; gap: 6px; margin: 0 0 14px; }
+  .rsec { margin: 6px 0 30px; }
+  .rsec-h { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .rsec-h h2 { font-size: 21px; }
+  .rsec-h p { margin: 0; }
+  .rg { padding: 14px 0 10px; border-bottom: 1px solid var(--line); transition: opacity .18s; }
+  .rg.leaving, .lrow.leaving { opacity: .4; }
+  .rg-h { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+  .rg-h .poster { width: 40px; height: 58px; border-radius: 6px; background: var(--panel2) center/cover no-repeat; }
+  .rg-h .ic { width: 40px; height: 40px; border-radius: 10px; }
+  .rg-t .nm { font: 600 19px/1.25 var(--serif); text-decoration: none; }
+  .rg-t .nm:hover { text-decoration: underline; }
+  .rg-items { margin: 6px 0 0 54px; }
+  .ri { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); transition: opacity .18s; }
+  .ri:first-child { border-top: 0; }
+  .ri.leaving { opacity: .3; }
+  .ri.have { opacity: .6; }
+  .ri .code { font: 600 13px system-ui; letter-spacing: .02em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ri.watching .code { color: var(--amber); }
+  .ri-t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ri-m { font-size: 13px; color: var(--faint); }
+  .ri-st { font-size: 13px; color: var(--amber); margin-top: 2px; }
+  .ri .prog { margin-top: 5px; max-width: 280px; }
+  .ri-acts, .lrow-acts { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .linkbtn { background: none; border: 0; padding: 6px 0 0 54px; color: var(--muted); cursor: pointer; font-size: 13px; text-decoration: underline dotted; }
+  .linkbtn:hover { color: var(--ink); }
+  .ok-t { color: var(--sage); } .amber-t { color: var(--amber); }
+  .empty-t { font: 600 20px var(--serif); color: var(--ink); margin-bottom: 6px; }
+
+  /* the ⋯ menu */
+  details.more { position: relative; }
+  details.more > summary { list-style: none; min-width: 34px; text-align: center; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more .menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 240px; max-width: 320px; padding: 6px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.45); display: grid; }
+  details.more .menu > button, details.more .menu > a { text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; text-decoration: none; color: var(--ink); }
+  details.more .menu > button:hover, details.more .menu > a:hover { background: var(--panel2); }
+  details.more .menu small { display: block; color: var(--faint); font-size: 12px; }
+  details.more .menu-links { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 10px 4px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 13px; }
+  details.more .menu-links:first-child { border-top: 0; margin-top: 0; }
+  details.more .menu-links a { color: var(--muted); }
+  details.more .menu-note { padding: 8px 10px; font-size: 13px; color: var(--muted); }
+
+  /* how it works, and its settings, folded away at the bottom */
+  .rhow { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .rhow > summary { cursor: pointer; color: var(--muted); }
+  .rhow > p { max-width: 760px; }
+  .rset { display: grid; max-width: 560px; }
+  .rs-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+
+  /* Following and Discover: one row each */
+  .lrows { border-top: 1px solid var(--line); }
+  .lrow { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); transition: opacity .18s; }
+  .lrow .ic { width: 40px; height: 40px; border-radius: 10px; }
+  .lrow .ic.av { background: var(--panel2) center/cover no-repeat; border-radius: 50%; }
+  .lrow.off { opacity: .65; }
+  .lrow-t { font-weight: 600; } .lrow-t a { text-decoration: none; } .lrow-t a:hover { text-decoration: underline; }
+  .lrow-rel { grid-column: 2 / -1; padding-top: 4px; }
+  .newmark { font-size: 12px; font-weight: 500; color: var(--amber); text-decoration: none; margin-left: 6px; }
+
+  details.more .menu > .m-only { display: none; }
+  @media (max-width: 720px) {
+    .rg-items { margin-left: 0; } .linkbtn { padding-left: 0; }
+    /* phones: each release is one tidy row; its buttons live in the ⋯ menu */
+    .ri { grid-template-columns: 70px minmax(0, 1fr) auto; gap: 10px; }
+    .ri-acts > .btn { display: none; }
+    details.more .menu > .m-only { display: block; }
+    #tor .bar > .seg { flex-wrap: nowrap; width: 100%; }
+    #tor .bar > .seg button { flex: 1 0 auto; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+    .rbar > input[type=search] { flex: 1 1 100%; max-width: none; }
+    .ri-t { white-space: normal; }
+    .ri-acts > .btn[data-ra="restore"] { display: inline-flex; }
+    .lrow { grid-template-columns: 36px minmax(0, 1fr); }
+    .lrow-acts { grid-column: 1 / -1; justify-content: flex-start; }
+    .lrow-rel { grid-column: 1 / -1; }
+    .rbar > input[type=search] { max-width: none; }
+    details.more .menu { position: fixed; left: 10px; right: 10px; top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); max-width: none; font-size: 16px; }
+    details.more .menu > button, details.more .menu > a { padding: 12px; }
+  }
+
+  
+  #tor .blk .rows { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--line); box-shadow: none; }
+  #tor .blk .trow { background: none; padding: 14px 0; border-top: 0; border-bottom: 1px solid var(--line); }
+  #tor .blk .trow.flash { background: rgba(194,136,70,.12); }
+
 </style>
 <link rel="stylesheet" href="/app/theme.css">
 </head>
@@ -132,38 +221,37 @@
   async function drawMusicSources() {
     const box = $('#msrc'); if (!box) return;
     let d; try { d = await api('/api/music/sources'); } catch (e) { box.innerHTML = ''; return; }
-    const keyRow = (k, label, help, link) => `<div class="f" style="margin-top:6px"><label for="k_${k}">${label}</label><input type="text" id="k_${k}" placeholder="${d.keys[k] ? 'Saved (' + esc(d.keys[k]) + ')' : 'Paste your key'}" autocomplete="off"></div>
-      <p class="faint small" style="margin:2px 0 0">${help} <a href="${link}" target="_blank" rel="noopener">Get one ↗</a></p>`;
-    box.innerHTML = `<div style="display:grid; gap:4px; margin:6px 0">${d.sources.map(x => `<label style="display:flex; gap:8px; align-items:center">
-        <input type="checkbox" data-msrc="${x.id}" ${x.on ? 'checked' : ''}> ${esc(x.label)} ${x.ready ? '' : '<span class="faint">(needs a key)</span>'}</label>`).join('')}</div>
-      <details><summary class="muted">Optional keys: Discogs, Last.fm, AcoustID</summary>
+    const keyRow = (k, label, help, link) => srow(label, `<input type="text" id="k_${k}" placeholder="${d.keys[k] ? 'Saved (' + esc(d.keys[k]) + ')' : 'Paste your key'}" autocomplete="off">`,
+      { for: 'k_' + k, tip: `${help} <a href="${link}" target="_blank" rel="noopener">Get one ↗</a>`, hint: d.keys[k] ? 'Saved' : 'Optional' });
+    box.innerHTML = srow('Where to look', `<div class="st-checks">${d.sources.map(x => `<label><input type="checkbox" data-msrc="${x.id}" ${x.on ? 'checked' : ''}> ${esc(x.label)}${x.ready ? '' : ' <span class="faint">(needs a key)</span>'}</label>`).join('')}</div>`,
+        { tip: 'Anything missing (cover, year, genre) is looked up in these, in order, until it\'s found. Only album and artist names are sent.' })
+      + `<details class="st-more"><summary>Optional keys: Discogs, Last.fm, AcoustID</summary>
         ${keyRow('discogs_token', 'Discogs token', 'Deepest catalogue for vinyl, CDs and compilations. Free personal token in Discogs → Settings → Developers.', 'https://www.discogs.com/settings/developers')}
         ${keyRow('lastfm_key', 'Last.fm API key', 'Extra covers, and genres from listener tags.', 'https://www.last.fm/api/account/create')}
         ${keyRow('acoustid_key', 'AcoustID key', 'Names songs with no tags by how they sound.', 'https://acoustid.org/new-application')}
-        <div class="acts"><button class="btn" id="msave">Save keys</button></div>
-        <p class="faint small">Keys stay in MediaLab's own database on this computer.</p>
-        <div class="note small" style="display:block; margin-top:8px"><strong>Name untagged songs</strong>: ${d.fpcalc ? 'fpcalc is installed.' : 'needs fpcalc: download Chromaprint from <a href="https://acoustid.org/chromaprint" target="_blank" rel="noopener">acoustid.org/chromaprint</a> and put fpcalc.exe next to medialab.py.'}
-          <div class="acts" style="margin-top:6px"><button class="btn" id="mident" ${d.fpcalc && d.keys.acoustid_key ? '' : 'disabled'}>Name untagged songs now</button></div></div>
+        ${srow('', sacts('<button class="btn" id="msave">Save keys</button>'), { cls: 'st-sub', hint: 'Keys stay in MediaLab\'s own database on this computer.' })}
+        ${srow('Name untagged songs', sacts(`<button class="btn" id="mident" ${d.fpcalc && d.keys.acoustid_key ? '' : 'disabled'}>Name untagged songs now</button>`),
+          { hint: d.fpcalc ? 'fpcalc is installed.' : 'Needs fpcalc', tip: d.fpcalc ? 'Listens to songs with no tags and names them using AcoustID. Needs the AcoustID key above.'
+            : 'Download Chromaprint from <a href="https://acoustid.org/chromaprint" target="_blank" rel="noopener">acoustid.org/chromaprint</a> and put fpcalc.exe next to medialab.py. Also needs the AcoustID key above.' })}
       </details>`;
     $$('[data-msrc]').forEach(cb => cb.onchange = async () => {
       const on = $$('[data-msrc]').filter(x => x.checked).map(x => x.dataset.msrc);
       try { await api('/api/music/sources', { method: 'POST', body: { on } }); toast('Saved'); } catch (e) { toast(e.message, true); } });
     $('#msave').onclick = async () => { const body = {}; ['discogs_token', 'lastfm_key', 'acoustid_key'].forEach(k => { const v = $('#k_' + k).value.trim(); if (v) body[k] = v; });
-      try { await api('/api/music/sources', { method: 'POST', body }); toast('Keys saved'); drawMusicSources(); } catch (e) { toast(e.message, true); } };
+      try { await api('/api/music/sources', { method: 'POST', body }); toast('Keys saved'); await drawMusicSources(); const m = $('#msrc .st-more'); if (m) m.open = true; } catch (e) { toast(e.message, true); } };
     $('#mident').onclick = async () => { try { const r = await api('/api/music/identify', { method: 'POST' }); toast(`Listening to ${r.total} song${r.total === 1 ? '' : 's'}; they'll move into albums as they're named`); } catch (e) { toast(e.message, true); } };
   }
 
   async function drawVideo() {
     const box = $('#vidBody'); if (!box) return;
-    let d; try { d = await api('/api/video/settings'); } catch (e) { box.textContent = 'Not available.'; return; }
+    let d; try { d = await api('/api/video/settings'); } catch (e) { box.innerHTML = sfull('<span class="faint small">Not available.</span>'); return; }
     const c = d.counts;
-    box.innerHTML = `<div class="f"><label for="von">Look up show and episode details online</label><span class="switch"><input type="checkbox" id="von" ${d.online ? 'checked' : ''}><span></span></span></div>
-      <p class="muted small">Episode titles, seasons, posters, years and genres for series on your drives. Only show and film names are sent. A match is used straight away only when it's clear; otherwise the show waits in the Library with a few options to pick from. Anything you edit yourself is kept.</p>
-      <p class="small">${c.shows_matched} show${c.shows_matched === 1 ? '' : 's'} matched${c.shows_pending ? ` · <a href="/library">${c.shows_pending} to check</a>` : ''}${d.tmdb ? ` · ${c.films_matched} film${c.films_matched === 1 ? '' : 's'} matched` : ''}${d.state.running ? ' · looking up now…' : ''}</p>
-      <div class="f" style="margin-top:6px"><label for="tmdbk">TMDB key (optional)</label><input type="text" id="tmdbk" placeholder="${d.tmdb ? 'Saved' : 'Paste your API key or read access token'}" autocomplete="off"></div>
-      <p class="faint small" style="margin:2px 0 0">Adds film posters and details, and a second source for series. Free with a TMDB account. <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get one ↗</a></p>
-      <div class="acts"><button class="btn" id="vsave">Save key</button><button class="btn" id="vnow">Look up now</button></div>
-      <p class="faint small">Show details from TVmaze (tvmaze.com) and TMDB (themoviedb.org).</p>`;
+    box.innerHTML = srow('Look up show and episode details online', sw('von', d.online), { for: 'von',
+        tip: 'Episode titles, seasons, posters, years and genres for series on your drives. Only show and film names are sent. A match is used straight away only when it\'s clear; otherwise the show waits in the Library with a few options to pick from. Anything you edit yourself is kept. Details come from TVmaze (tvmaze.com) and TMDB (themoviedb.org).' })
+      + srow('Matched so far', `<span>${c.shows_matched} show${c.shows_matched === 1 ? '' : 's'}${d.tmdb ? ` · ${c.films_matched} film${c.films_matched === 1 ? '' : 's'}` : ''}${c.shows_pending ? ` · <a href="/library">${c.shows_pending} to check</a>` : ''}${d.state.running ? ' · <span class="muted">looking up now…</span>' : ''}</span>`
+        + sacts('<button class="btn sm" id="vnow">Look up now</button>'))
+      + srow('TMDB key', `<div class="st-inline"><input type="text" id="tmdbk" placeholder="${d.tmdb ? 'Saved' : 'Paste your API key or read access token'}" autocomplete="off"><button class="btn" id="vsave">Save key</button></div>`,
+        { for: 'tmdbk', hint: d.tmdb ? 'Saved' : 'Optional', tip: 'Adds film posters and details, and a second source for series. Free with a TMDB account. <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get one ↗</a>' });
     $('#von').onchange = async e => { try { await api('/api/video/settings', { method: 'POST', body: { online: e.target.checked } }); toast(e.target.checked ? 'Looking up show details' : 'Online lookup off'); } catch (err) { toast(err.message, true); } };
     $('#vsave').onclick = async () => { const v = $('#tmdbk').value.trim(); if (!v) return; try { await api('/api/video/settings', { method: 'POST', body: { tmdb_key: v } }); toast('Key saved'); drawVideo(); } catch (e) { toast(e.message, true); } };
     $('#vnow').onclick = async () => { try { await api('/api/video/refresh', { method: 'POST' }); toast('Looking up new shows now'); setTimeout(drawVideo, 6000); } catch (e) { toast(e.message, true); } };
@@ -171,24 +259,26 @@
 
   async function drawNetwork() {
     const box = $('#netBody'); if (!box) return;
-    let n; try { n = await api('/api/network'); } catch (e) { box.textContent = e.message; return; }
-    const qr = u => window.MediaLabQR ? `<div style="width:120px; background:#fff; padding:6px; border-radius:8px">${window.MediaLabQR.toSvg(u)}</div>` : '';
+    let n; try { n = await api('/api/network'); } catch (e) { box.innerHTML = sfull(`<span class="faint small">${esc(e.message)}</span>`); return; }
+    const qr = u => window.MediaLabQR ? `<div class="st-qr">${window.MediaLabQR.toSvg(u)}</div>` : '';
     const steps = [];
     if (n.lan_wanted && n.restart_needed) steps.push('<strong>Restart MediaLab</strong> (tray icon → Quit, then start it again) so it starts listening on your home network.');
     if (n.lan_wanted && n.windows && n.firewall_rule === false) steps.push('Windows Firewall still blocks other devices. Run <code>allow-medialab-on-home-network.bat</code> in the MediaLab folder once (it asks for permission, and only opens home networks).');
     const vpnOn = (n.interfaces || []).some(f => f.virtual && f.gateway && !/virtualbox|vmware|hyper-v|vethernet|wsl|docker/i.test(f.name + ' ' + f.desc));
     if (n.lan_wanted && vpnOn) steps.push('A VPN is on. Many VPNs block devices on your home network: if your phone can\'t connect, turn on “Allow LAN connections” (or similar) in the VPN app, or pause the VPN.');
     if (n.lan_wanted && n.network_private === false) steps.push('Windows calls this Wi-Fi a <em>Public</em> network. Make it Private: Settings → Network &amp; internet → Wi-Fi → your network → Private.');
-    box.innerHTML = `<div class="f"><label for="lanOn">Open MediaLab on phones and the TV</label><span class="switch"><input type="checkbox" id="lanOn" ${n.lan_wanted ? 'checked' : ''} ${n.set_by_env ? 'disabled' : ''}><span></span></span></div>
-      <p class="muted small">${n.lan_wanted ? 'Devices on your home Wi-Fi can open MediaLab. Nothing outside your home can.' : 'Off: only this computer can open MediaLab.'}</p>
-      ${steps.length ? `<div class="note warn small" style="display:block">${steps.map(x => `<div style="margin:3px 0">${x}</div>`).join('')}</div>` : ''}
-      ${n.lan_wanted && n.listening_on_lan && n.urls.length ? `<div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:10px">
-          <div>${qr(n.urls[0])}<div class="small" style="margin-top:6px">Phone: scan, or type<br><strong>${esc(n.urls[0])}</strong></div></div>
-          <div class="small" style="align-self:center">On a smart TV, open the browser (the <strong>Internet</strong> app on Samsung) and go to<br><strong style="font-size:16px">${esc(n.tv_urls[0])}</strong><br><span class="muted">Bookmark it, or add it to the Home screen.</span></div></div>
-        <p class="muted small" style="margin-top:8px">Your phone must be on the same Wi-Fi as this computer.</p>
-        ${(n.interfaces || []).length > 1 ? `<div class="f" style="margin-top:6px"><label for="lanAddr">Address on the QR code</label><select id="lanAddr">
-          <option value="">Pick automatically (${esc(n.addresses[0])})</option>
-          ${n.interfaces.map(f => `<option value="${esc(f.ip)}" ${n.chosen === f.ip ? 'selected' : ''}>${esc(f.ip)} · ${esc(f.name || f.kind)}${f.virtual ? ' (virtual or VPN: phones can\'t use it)' : ''}</option>`).join('')}</select></div>` : ''}` : ''}`;
+    flag('phones', steps.length ? 'warn' : '');
+    const show = n.lan_wanted && n.listening_on_lan && n.urls.length;
+    box.innerHTML = srow('Open MediaLab on phones and the TV', sw('lanOn', n.lan_wanted, n.set_by_env), { for: 'lanOn',
+        hint: n.lan_wanted ? 'On: devices on your home Wi-Fi can open it. Nothing outside your home can.' : 'Off: only this computer can open MediaLab.' })
+      + (steps.length ? sfull(`<div class="note warn small st-steps">${steps.map(x => `<div>${x}</div>`).join('')}</div>`) : '')
+      + (show ? srow('Phone', `<div class="st-addr">${qr(n.urls[0])}<div>Scan, or type<br><strong>${esc(n.urls[0])}</strong></div></div>`,
+          { tip: 'Your phone must be on the same Wi-Fi as this computer.' })
+        + srow('Samsung TV', `<strong class="st-big">${esc(n.tv_urls[0])}</strong>`, { tip: 'On the TV, open the <strong>Internet</strong> app on Samsung) and go to this address. Bookmark it, or add it to the Home screen.' })
+        + ((n.interfaces || []).length > 1 ? srow('Address on the QR code', `<select id="lanAddr">
+            <option value="">Pick automatically (${esc(n.addresses[0])})</option>
+            ${n.interfaces.map(f => `<option value="${esc(f.ip)}" ${n.chosen === f.ip ? 'selected' : ''}>${esc(f.ip)} · ${esc(f.name || f.kind)}${f.virtual ? ' (virtual or VPN: phones can\'t use it)' : ''}</option>`).join('')}</select>`,
+            { for: 'lanAddr', tip: 'Only change this if your phone can\'t open the address above. Virtual and VPN adapters don\'t work for phones.' }) : '') : '');
     drawPin(box);
     const la = $('#lanAddr'); if (la) la.onchange = async () => { try { await api('/api/network', { method: 'POST', body: { address: la.value } }); drawNetwork(); } catch (err) { toast(err.message, true); } };
     $('#lanOn').onchange = async e => { try { await api('/api/network', { method: 'POST', body: { lan: e.target.checked } }); drawNetwork(); } catch (err) { toast(err.message, true); } };
@@ -196,17 +286,19 @@
 
   async function drawPin(box) {
     let pin; try { pin = await api('/api/pin'); } catch (e) { return; }
-    const el = document.createElement('div'); el.id = 'pinBox'; el.style.marginTop = '14px';
+    const el = document.createElement('div'); el.id = 'pinBox';
     if (pin.laptop) {
       const n = (pin.devices || []).length;
-      el.innerHTML = `<h3 class="small" style="margin:0 0 4px">PIN for changes from phones and the TV</h3>
-        <p class="muted small">${pin.set ? 'Set. Phones and the TV ask for it once before they can change settings, tidy files or edit the library. Watching and sending photos from a phone never need it. This laptop never asks.' : '<strong>Not set yet</strong>, so phones and the TV can watch but can\'t change anything. Choose 4 to 8 digits.'}</p>
-        <div class="f"><label for="pinNew">${pin.set ? 'New PIN' : 'PIN'}</label><input type="password" inputmode="numeric" id="pinNew" maxlength="8" autocomplete="new-password" style="max-width:140px">
-          <button class="btn pri" id="pinSave" type="button">${pin.set ? 'Change PIN' : 'Set PIN'}</button></div>
-        ${n ? `<p class="muted small">${n} device${n === 1 ? '' : 's'} unlocked. <button class="linkish" id="pinForget" type="button">Forget them</button> (they'll ask for the PIN again)</p>` : ''}`;
+      el.innerHTML = srow('PIN for changes', `<div class="st-inline"><input type="password" inputmode="numeric" id="pinNew" maxlength="8" autocomplete="new-password" placeholder="${pin.set ? 'New PIN' : '4 to 8 digits'}" style="max-width:150px">
+            <button class="btn pri" id="pinSave" type="button">${pin.set ? 'Change PIN' : 'Set PIN'}</button></div>`,
+          { for: 'pinNew', hint: pin.set ? 'Set' : '<strong>Not set yet</strong>: phones and the TV can watch but can\'t change anything.',
+            tip: 'Phones and the TV ask for the PIN once before they can change settings, tidy files or edit the library. Watching and sending photos from a phone never need it. This laptop never asks. Choose 4 to 8 digits.' })
+        + (n ? srow('Unlocked devices', `<span>${n} device${n === 1 ? '' : 's'}</span> <button class="btn sm" id="pinForget" type="button">Forget them</button>`,
+          { tip: 'Forgotten devices will ask for the PIN again.' }) : '');
+      if (!pin.set) flag('phones', 'warn');
     } else {
-      el.innerHTML = `<p class="muted small">${pin.unlocked ? 'This device is unlocked for changes.' : pin.set ? 'This device needs the PIN to change things.' : 'Changes can only be made on the laptop until a PIN is set there.'}</p>
-        ${!pin.unlocked && pin.set ? '<button class="btn" id="pinUnlock" type="button">Enter PIN</button>' : ''}`;
+      el.innerHTML = srow('This device', `<span class="muted">${pin.unlocked ? 'Unlocked for changes.' : pin.set ? 'Needs the PIN to change things.' : 'Changes can only be made on the laptop until a PIN is set there.'}</span>
+        ${!pin.unlocked && pin.set ? ' <button class="btn" id="pinUnlock" type="button">Enter PIN</button>' : ''}`);
     }
     const old = $('#pinBox'); if (old) old.remove();
     box.appendChild(el);
@@ -218,16 +310,20 @@
   async function drawStatus() {
     const b = $('#statusBody'); if (!b) return;
     let st;
-    try { st = await api('/api/medialab/status'); } catch (e) { b.textContent = 'Not available.'; return; }
+    try { st = await api('/api/medialab/status'); } catch (e) { b.innerHTML = sfull('<span class="faint small">Not available.</span>'); return; }
     const busy = st.jobs.filter(j => j.running);
-    const jobs = busy.length ? busy.map(j => `<div><span class="dot on"></span>${esc(j.name)}${j.current ? ': ' + esc(String(j.current).slice(-60)) : ''}${j.total ? ` (${j.done || 0} of ${j.total})` : ''}${j.waiting_for ? ` · waiting for ${esc(j.waiting_for)}` : ''}</div>`).join('') : '<div>Nothing running in the background.</div>';
-    const errs = st.jobs.filter(j => j.error).map(j => `<div class="note warn small" style="display:block">${esc(j.name)}: ${esc(j.error)}</div>`).join('');
-    const drives = st.drives.map(d => `<div><span class="dot ${d.online ? 'on' : ''}"></span>${esc(d.label)}${d.online ? (d.space ? ` · ${d.space.free_gb} GB free of ${d.space.total_gb} GB${d.space.low ? ' <strong style="color:var(--amber, #e0a050)">· running low</strong>' : ''}` : '') : ' · unplugged'}</div>`).join('');
-    const bk = st.backup.last ? `Last backup: ${esc(st.backup.last)} (${st.backup.count} kept in ${esc(st.backup.folder)})` : 'No backup yet: the first one is made a few minutes after MediaLab starts.';
-    b.innerHTML = `<h3 class="small" style="margin:4px 0">Working on</h3>${jobs}${st.conversions ? `<div>${st.conversions} video conversion${st.conversions === 1 ? '' : 's'} playing (at most ${st.max_conversions})</div>` : ''}${errs}
-      <h3 class="small" style="margin:10px 0 4px">Drives</h3>${drives}
-      <h3 class="small" style="margin:10px 0 4px">Database</h3><div>${bk}${st.backup.error ? ` <strong>· last backup failed: ${esc(st.backup.error)}</strong>` : ''}</div>
-      ${st.problems.length ? `<h3 class="small" style="margin:10px 0 4px">Recent problems</h3><pre style="white-space:pre-wrap; font-size:11px; margin:0">${esc(st.problems.slice(-5).join('\n'))}</pre>` : ''}`;
+    const jobs = (busy.length ? busy.map(j => `<div><span class="dot on"></span>${esc(j.name)}${j.current ? ': ' + esc(String(j.current).slice(-60)) : ''}${j.total ? ` (${j.done || 0} of ${j.total})` : ''}${j.waiting_for ? ` · waiting for ${esc(j.waiting_for)}` : ''}</div>`).join('') : '<div class="muted">Nothing running in the background.</div>')
+      + (st.conversions ? `<div>${st.conversions} video conversion${st.conversions === 1 ? '' : 's'} playing (at most ${st.max_conversions})</div>` : '');
+    const errs = st.jobs.filter(j => j.error);
+    const low = st.drives.some(d => d.online && d.space && d.space.low);
+    const drives = st.drives.length ? st.drives.map(d => `<div><span class="dot ${d.online ? 'on' : ''}"></span>${esc(d.label)}${d.online ? (d.space ? ` <span class="muted">· ${d.space.free_gb} GB free of ${d.space.total_gb} GB</span>${d.space.low ? ' <strong style="color:var(--amber, #e0a050)">· running low</strong>' : ''}` : '') : ' <span class="muted">· unplugged</span>'}</div>`).join('') : '<div class="muted">No drives yet.</div>';
+    flag('status', errs.length || st.backup.error ? 'bad' : low ? 'warn' : '');
+    b.innerHTML = srow('Working on', `<div class="st-list">${jobs}</div>`)
+      + (errs.length ? sfull(errs.map(j => `<div class="note warn small st-steps">${esc(j.name)}: ${esc(j.error)}</div>`).join('')) : '')
+      + srow('Drives', `<div class="st-list">${drives}</div>`)
+      + srow('Database backup', `<div>${st.backup.last ? esc(st.backup.last) : '<span class="muted">No backup yet</span>'}${st.backup.error ? `<div class="note bad small st-steps">Last backup failed: ${esc(st.backup.error)}</div>` : ''}</div>`,
+        { hint: st.backup.last ? `${st.backup.count} kept` : '', tip: st.backup.last ? `MediaLab backs up its database by itself. ${st.backup.count} copies are kept in ${esc(st.backup.folder)}.` : 'The first backup is made a few minutes after MediaLab starts.' })
+      + (st.problems.length ? srow('Recent problems', `<pre class="st-log">${esc(st.problems.slice(-5).join('\n'))}</pre>`) : '');
   }
 
   async function viewSettings() {
